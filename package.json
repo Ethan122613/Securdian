@@ -2,7 +2,7 @@
     "name": "securdian-proxy",
     "version": "1.0.0",
     "private": "true",
-    "description": "Securdian browser and community",
+    "description": "Securdian browser and community platform",
     "scripts": {
         "start": "vite --host 0.0.0.0",
         "build": "vite build",
