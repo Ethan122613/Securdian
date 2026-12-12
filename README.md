@@ -33,8 +33,8 @@ Open the local URL printed in your terminal.
 - [x] Accent color selection
 - [x] Local settings persistence
 - [x] Basic web search
-- [ ] Firebase authentication
-- [ ] Firebase database
+- [x] Firebase authentication
+- [x] Firebase database
 - [ ] Scramjet proxy
 - [ ] Chat and moderation
 - [ ] AI provider integration
