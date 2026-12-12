@@ -2,171 +2,237 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#111111">
-<title>SECURDIAN</title>
-<link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111111">
+  <meta name="description" content="Securdian - Your browser. Your community.">
+
+  <title>SECURDIAN</title>
+
+  <link
+    rel="icon"
+    type="image/jpeg"
+    href="https://www.image2url.com/r2/default/images/1797115058679-60c98077-c32e-49c1-9d88-b334948d4a26.jpg"
+  >
+  <link
+    rel="apple-touch-icon"
+    href="https://www.image2url.com/r2/default/images/1797115058679-60c98077-c32e-49c1-9d88-b334948d4a26.jpg"
+  >
+  <link rel="stylesheet" href="/styles.css">
 </head>
+
 <body>
-<div class="app">
-<aside class="sidebar" id="sidebar">
-<div class="brand">
-<div class="brand-icon">S</div>
-<div>
-<h2>SECURDIAN</h2>
-<span>Your Browser. Your Community.</span>
-</div>
-</div>
+  <div class="app">
 
-<div class="nav-label">WORKSPACE</div>
-<nav id="navigation">
-<button class="nav-item active" data-page="Home">
-<span>⌂</span> Home
-</button>
-<button class="nav-item" data-page="Games">
-<span>🎮</span> Games
-</button>
-<button class="nav-item" data-page="Chat">
-<span>▤</span> Chat
-</button>
-<button class="nav-item" data-page="Music">
-<span>♫</span> Music
-</button>
-<button class="nav-item" data-page="Movies">
-<span>▶</span> Movies
-</button>
-<button class="nav-item" data-page="AI">
-<span>✧</span> AI
-</button>
-<button class="nav-item" data-page="Extensions">
-<span>▦</span> Extensions
-</button>
-<button class="nav-item" data-page="Settings">
-<span>⚙</span> Settings
-</button>
-</nav>
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <img
+          src="https://www.image2url.com/r2/default/images/1797115058679-60c98077-c32e-49c1-9d88-b334948d4a26.jpg"
+          alt="SECURDIAN Logo"
+          class="brand-logo"
+        >
 
-<div class="sidebar-bottom">
-<div class="account-card">
-<div class="avatar">G</div>
-<div class="account-info">
-<strong>Guest User</strong>
-<span>Not signed in</span>
-</div>
-<span class="guest-dot"></span>
-</div>
-</div>
-</aside>
+        <div>
+          <h2>SECURDIAN</h2>
+          <span>Your Browser. Your Community.</span>
+        </div>
+      </div>
 
-<main class="main">
-<header class="topbar">
-<button class="icon-button mobile-menu" id="menuButton"
-aria-label="Toggle navigation">☰</button>
-<div class="breadcrumb">
-<span>SECURDIAN</span>
-<span class="muted">/</span>
-<strong id="pageTitle">Home</strong>
-</div>
-<div class="top-actions">
-<button class="icon-button" id="quickSettings"
-title="Settings">⚙</button>
-<button class="sign-in" id="signInButton">Sign In</button>
-</div>
-</header>
+      <div class="nav-label">WORKSPACE</div>
 
-<section class="page-content" id="pageContent">
-<section class="welcome">
-<div>
-<div class="eyebrow">YOUR DIGITAL WORKSPACE</div>
-<h1>Welcome to <span>SECURDIAN</span></h1>
-<p>Your browser, your community, your world.</p>
-</div>
-<div class="welcome-mark">S</div>
-</section>
+      <nav id="navigation">
+        <button class="nav-item active" data-page="Home">
+          <span>⌂</span> Home
+        </button>
 
-<section class="search-panel">
-<div class="search-heading">
-<h2>What are you looking for?</h2>
-<p>Search the web or enter a website address.</p>
-</div>
-<form id="searchForm" class="search-form">
-<span class="search-icon">⌕</span>
-<input id="searchInput" type="text"
-placeholder="Search or enter a website URL..."
-autocomplete="off">
-<button type="submit">Search</button>
-</form>
-<div class="search-note">
-Web search opens in a normal browser tab for now.
-Proxy integration is coming in a later stage.
-</div>
-</section>
+        <button class="nav-item" data-page="Browser Tab">
+          <span>🌐</span> Browser Tab
+        </button>
 
-<section class="section">
-<div class="section-heading">
-<div>
-<h2>Quick Access</h2>
-<p>Jump into your favorite sections.</p>
-</div>
-</div>
-<div class="quick-grid">
-<button class="quick-card" data-open="Games">
-<span class="quick-icon">🎮</span>
-<strong>Games</strong>
-<small>Play browser games</small>
-</button>
-<button class="quick-card" data-open="Chat">
-<span class="quick-icon">💬</span>
-<strong>Community Chat</strong>
-<small>Talk with your community</small>
-</button>
-<button class="quick-card" data-open="AI">
-<span class="quick-icon">✧</span>
-<strong>AI Assistant</strong>
-<small>Explore AI providers</small>
-</button>
-<button class="quick-card" data-open="Extensions">
-<span class="quick-icon">🧩</span>
-<strong>Extensions</strong>
-<small>Customize your browser</small>
-</button>
-</div>
-</section>
+        <button class="nav-item" data-page="Games">
+          <span>🎮</span> Games
+        </button>
 
-<section class="section">
-<div class="section-heading">
-<div>
-<h2>Your Workspace</h2>
-<p>Your browser tools will appear here.</p>
-</div>
-</div>
-<div class="workspace-grid">
-<div class="workspace-card">
-<span class="workspace-icon">🔖</span>
-<div>
-<strong>Bookmarks</strong>
-<p>Save and organize your favorite websites.</p>
-</div>
-</div>
-<div class="workspace-card">
-<span class="workspace-icon">▣</span>
-<div>
-<strong>Tabs</strong>
-<p>Your saved browsing sessions will appear here.</p>
-</div>
-</div>
-</div>
-</section>
-</section>
+        <button class="nav-item" data-page="Chat">
+          <span>▤</span> Chat
+        </button>
 
-<footer class="footer">
-<span>SECURDIAN</span>
-<span>Independent project · Early development</span>
-</footer>
-</main>
-</div>
+        <button class="nav-item" data-page="Music">
+          <span>♫</span> Music
+        </button>
 
-<script src="app.js"></script>
+        <button class="nav-item" data-page="Movies">
+          <span>▶</span> Movies
+        </button>
+
+        <button class="nav-item" data-page="AI">
+          <span>✧</span> AI
+        </button>
+
+        <button class="nav-item" data-page="Extensions">
+          <span>🧩</span> Extensions
+        </button>
+
+        <button class="nav-item" data-page="Settings">
+          <span>⚙</span> Settings
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="account-card guest">
+          <div class="avatar">G</div>
+
+          <div class="account-info">
+            <strong>Guest User</strong>
+            <span>Not signed in</span>
+          </div>
+
+          <span class="guest-dot"></span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+
+        <button
+          class="icon-button mobile-menu"
+          id="menuButton"
+          aria-label="Toggle navigation"
+        >☰</button>
+
+        <div class="breadcrumb">
+          <span>SECURDIAN</span>
+          <span class="muted">/</span>
+          <strong id="pageTitle">Home</strong>
+        </div>
+
+        <div class="top-actions">
+          <button
+            class="icon-button"
+            id="quickSettings"
+            title="Settings"
+          >⚙</button>
+
+          <button class="sign-in" id="signInButton">
+            Sign In
+          </button>
+        </div>
+      </header>
+
+      <section class="page-content" id="pageContent">
+
+        <section class="welcome">
+          <div>
+            <div class="eyebrow">YOUR DIGITAL WORKSPACE</div>
+            <h1>Welcome to <span>SECURDIAN</span></h1>
+            <p>Your browser, your community, your world.</p>
+          </div>
+
+          <img
+            class="welcome-logo"
+            src="https://www.image2url.com/r2/default/images/1797115058679-60c98077-c32e-49c1-9d88-b334948d4a26.jpg"
+            alt="SECURDIAN"
+          >
+        </section>
+
+        <section class="search-panel">
+          <div class="search-heading">
+            <h2>What are you looking for?</h2>
+            <p>Search the web or enter a website address.</p>
+          </div>
+
+          <form id="searchForm" class="search-form">
+            <span class="search-icon">⌕</span>
+
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="Search or enter a website URL..."
+              autocomplete="off"
+            >
+
+            <button type="submit">Search</button>
+          </form>
+
+          <div class="search-note">
+            Web search opens in a normal browser tab for now.
+            Proxy integration is coming in a later stage.
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-heading">
+            <div>
+              <h2>Quick Access</h2>
+              <p>Jump into your favorite sections.</p>
+            </div>
+          </div>
+
+          <div class="quick-grid">
+            <button class="quick-card" data-open="Games">
+              <span class="quick-icon">🎮</span>
+              <strong>Games</strong>
+              <small>Play browser games</small>
+            </button>
+
+            <button class="quick-card" data-open="Chat">
+              <span class="quick-icon">💬</span>
+              <strong>Community Chat</strong>
+              <small>Talk with your community</small>
+            </button>
+
+            <button class="quick-card" data-open="AI">
+              <span class="quick-icon">✧</span>
+              <strong>AI Assistant</strong>
+              <small>Explore AI providers</small>
+            </button>
+
+            <button class="quick-card" data-open="Extensions">
+              <span class="quick-icon">🧩</span>
+              <strong>Extensions</strong>
+              <small>Customize your browser</small>
+            </button>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-heading">
+            <div>
+              <h2>Your Workspace</h2>
+              <p>Your browser tools will appear here.</p>
+            </div>
+          </div>
+
+          <div class="workspace-grid">
+            <div class="workspace-card">
+              <span class="workspace-icon">🔖</span>
+              <div>
+                <strong>Bookmarks</strong>
+                <p>Save and organize your favorite websites.</p>
+              </div>
+            </div>
+
+            <div class="workspace-card">
+              <span class="workspace-icon">▣</span>
+              <div>
+                <strong>Tabs</strong>
+                <p>Your saved browsing sessions will appear here.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </section>
+
+      <footer class="footer">
+        <span>SECURDIAN</span>
+        <span>Independent project · Early development</span>
+      </footer>
+    </main>
+  </div>
+
+  <script type="module" src="/account.js"></script>
+  <script type="module" src="/app.js"></script>
 </body>
 </html>

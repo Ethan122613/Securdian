@@ -1,0 +1,252 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111111">
+  <meta name="description" content="SECURDIAN Browser - Your browser. Your community.">
+
+  <title>SECURDIAN Browser</title>
+
+  <link
+    rel="icon"
+    type="image/jpeg"
+    href="https://www.image2url.com/r2/default/images/1797115058679-60c98077-c32e-49c1-9d88-b334948d4a26.jpg"
+  >
+
+  <link
+    rel="apple-touch-icon"
+    href="https://www.image2url.com/r2/default/images/1797115058679-60c98077-c32e-49c1-9d88-b334948d4a26.jpg"
+  >
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #111111;
+      color: #f5f5f5;
+      font-family: Arial, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      background: #191919;
+      border-bottom: 1px solid #303030;
+    }
+
+    .topbar {
+      min-height: 58px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 13px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 800;
+      color: #ef4444;
+      margin-right: 12px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      object-fit: cover;
+      object-position: center;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    button {
+      background: #292929;
+      border: 1px solid #3a3a3a;
+      color: white;
+      padding: 9px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    button:hover {
+      background: #3a3a3a;
+    }
+
+    .address-form {
+      display: flex;
+      flex: 1;
+      min-width: 0;
+    }
+
+    #address {
+      flex: 1;
+      min-width: 0;
+      background: #252525;
+      color: white;
+      border: 1px solid #3b3b3b;
+      border-radius: 10px;
+      padding: 11px 14px;
+      outline: none;
+      font-size: 14px;
+    }
+
+    #address:focus {
+      border-color: #ef4444;
+    }
+
+    #tabs {
+      display: flex;
+      gap: 5px;
+      padding: 8px 12px;
+      overflow-x: auto;
+    }
+
+    .tab {
+      min-width: 110px;
+      max-width: 190px;
+      padding: 9px 12px;
+      background: #222;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border: 1px solid transparent;
+    }
+
+    .tab.active {
+      background: #343434;
+      border-color: #ef4444;
+    }
+
+    #browser {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      background: white;
+    }
+
+    .browser-frame {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: white;
+      display: none;
+    }
+
+    .browser-frame.active {
+      display: block;
+    }
+
+    #bookmarks {
+      display: flex;
+      gap: 7px;
+      padding: 7px 12px;
+      overflow-x: auto;
+      background: #151515;
+      border-bottom: 1px solid #303030;
+    }
+
+    .bookmark {
+      white-space: nowrap;
+      font-size: 12px;
+    }
+
+    #status {
+      background: #191919;
+      color: #aaa;
+      padding: 7px 13px;
+      font-size: 12px;
+      border-top: 1px solid #303030;
+    }
+
+    @media(max-width: 850px) {
+      .brand {
+        margin-right: 3px;
+      }
+
+      .brand-name {
+        display: none;
+      }
+    }
+
+    @media(max-width: 650px) {
+      .brand {
+        display: none;
+      }
+
+      .topbar {
+        gap: 5px;
+        padding: 8px 6px;
+      }
+
+      button {
+        padding: 9px;
+      }
+    }
+  </style>
+
+  <script src="/scram/scramjet.js"></script>
+  <script src="/controller/controller.api.js"></script>
+  <script src="/utils/scramjet-utils.js"></script>
+</head>
+
+<body>
+
+  <header>
+    <div class="topbar">
+
+      <div class="brand">
+        <img
+          src="https://www.image2url.com/r2/default/images/1797115058679-60c98077-c32e-49c1-9d88-b334948d4a26.jpg"
+          alt="SECURDIAN Logo"
+          class="brand-logo"
+        >
+        <span class="brand-name">SECURDIAN</span>
+      </div>
+
+      <button id="backButton" title="Back" aria-label="Back">←</button>
+      <button id="forwardButton" title="Forward" aria-label="Forward">→</button>
+      <button id="reloadButton" title="Reload" aria-label="Reload">↻</button>
+      <button id="homeButton" title="Home" aria-label="Home">⌂</button>
+
+      <form id="addressForm" class="address-form">
+        <input
+          id="address"
+          placeholder="Search or enter a website address..."
+          autocomplete="off"
+          spellcheck="false"
+        >
+      </form>
+
+      <button id="bookmarkButton" title="Bookmark" aria-label="Bookmark">☆</button>
+      <button id="newTabButton" title="New tab" aria-label="New tab">+</button>
+
+    </div>
+
+    <div id="tabs"></div>
+    <div id="bookmarks"></div>
+  </header>
+
+  <main id="browser"></main>
+
+  <footer id="status">
+    SECURDIAN Browser · Initializing...
+  </footer>
+
+  <script type="module" src="/proxy.js"></script>
+</body>
+</html>

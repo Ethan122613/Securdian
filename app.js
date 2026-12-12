@@ -1,3 +1,4 @@
+
 const root = document.documentElement;
 const body = document.body;
 
@@ -12,7 +13,9 @@ function loadSettings() {
   try {
     return {
       ...defaultSettings,
-      ...JSON.parse(localStorage.getItem("securdian-settings") || "{}")
+      ...JSON.parse(
+        localStorage.getItem("securdian-settings") || "{}"
+      )
     };
   } catch {
     return { ...defaultSettings };
@@ -22,20 +25,35 @@ function loadSettings() {
 let settings = loadSettings();
 
 function saveSettings() {
-  localStorage.setItem("securdian-settings", JSON.stringify(settings));
+  localStorage.setItem(
+    "securdian-settings",
+    JSON.stringify(settings)
+  );
 }
 
 function applySettings() {
   root.style.setProperty("--accent", settings.accent);
 
-  body.classList.toggle("light-theme", settings.theme === "light");
-  body.classList.toggle("square-corners", settings.corners === "square");
-  body.classList.toggle("compact-layout", settings.spacing === "compact");
+  body.classList.toggle(
+    "light-theme",
+    settings.theme === "light"
+  );
+
+  body.classList.toggle(
+    "square-corners",
+    settings.corners === "square"
+  );
+
+  body.classList.toggle(
+    "compact-layout",
+    settings.spacing === "compact"
+  );
 
   if (settings.theme === "system") {
     const prefersLight = window.matchMedia(
       "(prefers-color-scheme: light)"
     ).matches;
+
     body.classList.toggle("light-theme", prefersLight);
   }
 
@@ -44,17 +62,20 @@ function applySettings() {
 
 function navigate(page) {
   document.querySelectorAll(".nav-item").forEach(button => {
-    button.classList.toggle("active", button.dataset.page === page);
+    button.classList.toggle(
+      "active",
+      button.dataset.page === page
+    );
   });
 
   document.getElementById("pageTitle").textContent = page;
-
-  const content = document.getElementById("pageContent");
 
   if (page === "Home") {
     renderHome();
   } else if (page === "Settings") {
     renderSettings();
+  } else if (page === "Browser Tab") {
+    renderBrowserTab();
   } else {
     renderComingSoon(page);
   }
@@ -78,16 +99,20 @@ function renderHome() {
         <h2>What are you looking for?</h2>
         <p>Search the web or enter a website address.</p>
       </div>
+
       <form id="searchForm" class="search-form">
         <span class="search-icon">⌕</span>
-        <input id="searchInput" type="text"
+        <input
+          id="searchInput"
+          type="text"
           placeholder="Search or enter a website URL..."
-          autocomplete="off">
+          autocomplete="off"
+        >
         <button type="submit">Search</button>
       </form>
+
       <div class="search-note">
-        Web search opens in a normal browser tab for now.
-        Proxy integration is coming in a later stage.
+        Search opens in the Securdian Browser.
       </div>
     </section>
 
@@ -96,7 +121,9 @@ function renderHome() {
         <h2>Quick Access</h2>
         <p>Jump into your favorite sections.</p>
       </div>
+
       <div class="quick-grid">
+        ${quickCard("Browser Tab", "🌐", "Browse the internet")}
         ${quickCard("Games", "🎮", "Play browser games")}
         ${quickCard("Chat", "💬", "Talk with your community")}
         ${quickCard("AI", "✧", "Explore AI providers")}
@@ -109,6 +136,7 @@ function renderHome() {
         <h2>Your Workspace</h2>
         <p>Your browser tools will appear here.</p>
       </div>
+
       <div class="workspace-grid">
         <div class="workspace-card">
           <span class="workspace-icon">🔖</span>
@@ -117,6 +145,7 @@ function renderHome() {
             <p>Save and organize your favorite websites.</p>
           </div>
         </div>
+
         <div class="workspace-card">
           <span class="workspace-icon">▣</span>
           <div>
@@ -128,20 +157,51 @@ function renderHome() {
     </section>
   `;
 
-  document.getElementById("searchForm").addEventListener("submit", handleSearch);
+  document.getElementById("searchForm")
+    .addEventListener("submit", handleSearch);
+
   document.querySelectorAll("[data-open]").forEach(button => {
-    button.addEventListener("click", () => navigate(button.dataset.open));
+    button.addEventListener("click", () => {
+      navigate(button.dataset.open);
+    });
   });
 }
 
 function quickCard(page, icon, description) {
+  const title = page === "Chat"
+    ? "Community Chat"
+    : page === "AI"
+      ? "AI Assistant"
+      : page;
+
   return `
     <button class="quick-card" data-open="${page}">
       <span class="quick-icon">${icon}</span>
-      <strong>${page === "Chat" ? "Community Chat" :
-        page === "AI" ? "AI Assistant" : page}</strong>
+      <strong>${title}</strong>
       <small>${description}</small>
     </button>
+  `;
+}
+
+function renderBrowserTab() {
+  document.getElementById("pageContent").innerHTML = `
+    <section class="browser-dashboard">
+      <iframe
+        id="securdianBrowserFrame"
+        src="/proxy.html"
+        title="Securdian Browser"
+        allow="clipboard-read; clipboard-write; fullscreen"
+        style="
+          display:block;
+          width:100%;
+          height:calc(100vh - 145px);
+          min-height:500px;
+          border:1px solid var(--border, #333);
+          border-radius:14px;
+          background:#111;
+        "
+      ></iframe>
+    </section>
   `;
 }
 
@@ -164,6 +224,7 @@ function renderComingSoon(page) {
       </div>
       <div class="welcome-mark">S</div>
     </section>
+
     <section class="settings-panel">
       <h2>${page} is under development</h2>
       <p style="color:var(--muted); margin-top:12px; font-size:13px;">
@@ -176,8 +237,14 @@ function renderComingSoon(page) {
 
 function renderSettings() {
   const colors = [
-    "#EF4444", "#3B82F6", "#8B5CF6", "#06B6D4",
-    "#22C55E", "#F59E0B", "#EC4899", "#FFFFFF"
+    "#EF4444",
+    "#3B82F6",
+    "#8B5CF6",
+    "#06B6D4",
+    "#22C55E",
+    "#F59E0B",
+    "#EC4899",
+    "#FFFFFF"
   ];
 
   document.getElementById("pageContent").innerHTML = `
@@ -198,6 +265,7 @@ function renderSettings() {
           <strong>Theme</strong>
           <p>Choose your preferred color scheme.</p>
         </div>
+
         <select class="setting-control" id="themeSetting">
           <option value="dark">Dark</option>
           <option value="light">Light</option>
@@ -210,11 +278,15 @@ function renderSettings() {
           <strong>Accent Color</strong>
           <p>Choose the highlight color used throughout the app.</p>
         </div>
+
         <div class="color-options">
           ${colors.map(color => `
-            <button class="color-choice ${settings.accent === color ? "selected" : ""}"
-              data-color="${color}" style="background:${color}"
-              aria-label="Choose ${color}"></button>
+            <button
+              class="color-choice ${settings.accent === color ? "selected" : ""}"
+              data-color="${color}"
+              style="background:${color}"
+              aria-label="Choose ${color}">
+            </button>
           `).join("")}
         </div>
       </div>
@@ -224,6 +296,7 @@ function renderSettings() {
           <strong>Layout Spacing</strong>
           <p>Choose compact or comfortable spacing.</p>
         </div>
+
         <select class="setting-control" id="spacingSetting">
           <option value="comfortable">Comfortable</option>
           <option value="compact">Compact</option>
@@ -235,6 +308,7 @@ function renderSettings() {
           <strong>Corner Style</strong>
           <p>Choose rounded or square interface corners.</p>
         </div>
+
         <select class="setting-control" id="cornersSetting">
           <option value="rounded">Rounded</option>
           <option value="square">Square</option>
@@ -246,7 +320,10 @@ function renderSettings() {
           <strong>Reset Appearance</strong>
           <p>Restore the default Securdian appearance.</p>
         </div>
-        <button class="setting-control" id="resetSettings">Reset</button>
+
+        <button class="setting-control" id="resetSettings">
+          Reset
+        </button>
       </div>
     </section>
   `;
@@ -282,11 +359,12 @@ function renderSettings() {
     });
   });
 
-  document.getElementById("resetSettings").addEventListener("click", () => {
-    settings = { ...defaultSettings };
-    applySettings();
-    renderSettings();
-  });
+  document.getElementById("resetSettings")
+    .addEventListener("click", () => {
+      settings = { ...defaultSettings };
+      applySettings();
+      renderSettings();
+    });
 }
 
 function handleSearch(event) {
@@ -297,42 +375,53 @@ function handleSearch(event) {
 
   if (!query) return;
 
-  let destination;
+  navigate("Browser Tab");
 
-  try {
-    const url = new URL(
-      /^[a-zA-Z][a-zA-Z\d+.-]*:/.test(query)
-        ? query
-        : `https://${query}`
-    );
+  const sendSearch = () => {
+    const frame = document.getElementById("securdianBrowserFrame");
 
-    if (url.protocol === "http:" || url.protocol === "https:") {
-      destination = url.href;
+    if (!frame) return;
+
+    const sendToBrowser = () => {
+      try {
+        const address = frame.contentDocument?.getElementById("address");
+        const form = frame.contentDocument?.getElementById("addressForm");
+
+        if (!address || !form) return false;
+
+        address.value = query;
+        form.requestSubmit();
+
+        return true;
+      } catch (error) {
+        console.error("Could not send search to browser:", error);
+        return false;
+      }
+    };
+
+    if (!sendToBrowser()) {
+      frame.addEventListener("load", sendToBrowser, { once: true });
     }
-  } catch {
-    // Treat invalid URLs as search terms.
-  }
+  };
 
-  if (!destination) {
-    destination =
-      "https://www.google.com/search?q=" + encodeURIComponent(query);
-  }
-
-  window.open(destination, "_blank", "noopener,noreferrer");
+  requestAnimationFrame(sendSearch);
 }
 
 document.querySelectorAll(".nav-item").forEach(button => {
-  button.addEventListener("click", () => navigate(button.dataset.page));
+  button.addEventListener("click", () => {
+    navigate(button.dataset.page);
+  });
 });
 
-document.getElementById("quickSettings").addEventListener("click", () => {
-  navigate("Settings");
-});
+document.getElementById("quickSettings")
+  .addEventListener("click", () => {
+    navigate("Settings");
+  });
 
-document.getElementById("menuButton").addEventListener("click", () => {
-  document.getElementById("sidebar").classList.toggle("open");
-});
+document.getElementById("menuButton")
+  .addEventListener("click", () => {
+    document.getElementById("sidebar")
+      .classList.toggle("open");
+  });
 
-document.getElementById("signInButton").addEventListener("click", () => {
-  alert("Account registration and sign-in will be added with Firebase.");
-});
+applySettings();
