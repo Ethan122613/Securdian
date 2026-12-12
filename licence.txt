@@ -1,0 +1,9 @@
+SECURDIAN LICENSE
+
+License terms have not yet been selected.
+
+All rights are reserved by the respective copyright holders
+until a license is formally selected and published.
+
+Do not assume this project is licensed under MIT or another
+open-source license.
