@@ -9,26 +9,32 @@
 
   <title>SECURDIAN Browser</title>
 
-  <link
-    rel="icon"
-    type="image/jpeg"
-    href="https://www.image2url.com/r2/default/images/1797115058679-60c98077-c32e-49c1-9d88-b334948d4a26.jpg"
-  >
+  <link rel="icon" type="image/jpeg"
+    href="https://www.image2url.com/r2/default/images/1797115058679-60c98077-c32e-49c1-9d88-b334948d4a26.jpg">
 
-  <link
-    rel="apple-touch-icon"
-    href="https://www.image2url.com/r2/default/images/1797115058679-60c98077-c32e-49c1-9d88-b334948d4a26.jpg"
-  >
+  <link rel="apple-touch-icon"
+    href="https://www.image2url.com/r2/default/images/1797115058679-60c98077-c32e-49c1-9d88-b334948d4a26.jpg">
 
   <style>
     * {
       box-sizing: border-box;
     }
 
+    :root {
+      --background: #111;
+      --surface: #191919;
+      --surface-2: #222;
+      --surface-3: #2b2b2b;
+      --border: #303030;
+      --accent: #ef4444;
+      --text: #f5f5f5;
+      --muted: #999;
+    }
+
     body {
       margin: 0;
-      background: #111111;
-      color: #f5f5f5;
+      background: var(--background);
+      color: var(--text);
       font-family: Arial, sans-serif;
       height: 100vh;
       display: flex;
@@ -37,16 +43,17 @@
     }
 
     header {
-      background: #191919;
-      border-bottom: 1px solid #303030;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 5;
     }
 
     .topbar {
-      min-height: 58px;
+      min-height: 60px;
       display: flex;
       align-items: center;
-      gap: 9px;
-      padding: 8px 13px;
+      gap: 8px;
+      padding: 9px 14px;
     }
 
     .brand {
@@ -54,8 +61,8 @@
       align-items: center;
       gap: 9px;
       font-weight: 800;
-      color: #ef4444;
-      margin-right: 12px;
+      color: var(--accent);
+      margin-right: 10px;
       white-space: nowrap;
       flex-shrink: 0;
     }
@@ -64,23 +71,32 @@
       width: 36px;
       height: 36px;
       object-fit: cover;
-      object-position: center;
       border-radius: 10px;
-      flex-shrink: 0;
+    }
+
+    button, select {
+      font-family: inherit;
     }
 
     button {
-      background: #292929;
+      background: var(--surface-2);
       border: 1px solid #3a3a3a;
       color: white;
       padding: 9px 12px;
       border-radius: 9px;
       cursor: pointer;
       flex-shrink: 0;
+      font-size: 15px;
+      transition: background .15s, border-color .15s;
     }
 
     button:hover {
-      background: #3a3a3a;
+      background: #383838;
+      border-color: var(--accent);
+    }
+
+    button:active {
+      background: #4a2525;
     }
 
     .address-form {
@@ -95,60 +111,76 @@
       background: #252525;
       color: white;
       border: 1px solid #3b3b3b;
-      border-radius: 10px;
+      border-radius: 11px;
       padding: 11px 14px;
       outline: none;
       font-size: 14px;
     }
 
     #address:focus {
-      border-color: #ef4444;
+      border-color: var(--accent);
     }
 
     #tabs {
       display: flex;
-      gap: 5px;
+      align-items: center;
+      gap: 6px;
       padding: 8px 12px;
       overflow-x: auto;
+      scrollbar-width: thin;
     }
 
     .tab {
-      min-width: 110px;
-      max-width: 190px;
-      padding: 9px 12px;
-      background: #222;
-      border-radius: 8px;
+      min-width: 125px;
+      max-width: 205px;
+      height: 38px;
+      padding: 5px 7px 5px 10px;
+      background: #202020;
+      border-radius: 9px;
       cursor: pointer;
       white-space: nowrap;
       overflow: hidden;
-      text-overflow: ellipsis;
       border: 1px solid transparent;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
     }
 
     .tab.active {
       background: #343434;
-      border-color: #ef4444;
+      border-color: var(--accent);
     }
 
-    #browser {
+    .tab-favicon {
+      width: 17px;
+      height: 17px;
+      object-fit: contain;
+      flex-shrink: 0;
+      border-radius: 3px;
+    }
+
+    .tab-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
       flex: 1;
-      min-height: 0;
-      position: relative;
-      background: white;
+      font-size: 12px;
     }
 
-    .browser-frame {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      border: 0;
-      background: white;
-      display: none;
+    .tab-close {
+      padding: 2px 6px;
+      border: none;
+      background: transparent;
+      color: #aaa;
+      font-size: 18px;
+      line-height: 1;
+      border-radius: 5px;
+      cursor: pointer;
     }
 
-    .browser-frame.active {
-      display: block;
+    .tab-close:hover {
+      background: var(--accent);
+      color: white;
     }
 
     #bookmarks {
@@ -157,7 +189,7 @@
       padding: 7px 12px;
       overflow-x: auto;
       background: #151515;
-      border-bottom: 1px solid #303030;
+      border-top: 1px solid #252525;
     }
 
     .bookmark {
@@ -165,12 +197,200 @@
       font-size: 12px;
     }
 
-    #status {
-      background: #191919;
+    #browser {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.browser-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: white;
+  display: none;
+}
+
+    .browser-frame.active {
+      display: block;
+    }
+
+    /* Securdian homepage */
+
+#startPage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: none;
+      overflow-y: auto;
+      background:
+        radial-gradient(ellipse at 50% 35%, #292020 0%, transparent 48%),
+        #111;
+      color: white;
+      padding: 50px 20px;
+    }
+
+    #startPage.visible {
+      display: block;
+    }
+
+    .home-content {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  text-align: center;
+  padding: 50px 25px 30px;
+}
+
+    .home-logo {
+      width: 82px;
+      height: 82px;
+      border-radius: 23px;
+      object-fit: cover;
+      box-shadow: 0 8px 35px #0008;
+    }
+
+    .home-title {
+      font-size: clamp(30px, 5vw, 48px);
+      font-weight: 800;
+      letter-spacing: 3px;
+      margin: 18px 0 8px;
+    }
+
+    .home-title span {
+      color: var(--accent);
+    }
+
+    .home-subtitle {
       color: #aaa;
-      padding: 7px 13px;
+      font-size: 14px;
+      margin-bottom: 35px;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 9px;
+      background: #202020;
+      padding: 8px;
+      border: 1px solid #393939;
+      border-radius: 15px;
+      box-shadow: 0 12px 35px #0005;
+      width: 100%;
+    }
+
+    .search-box:focus-within {
+      border-color: var(--accent);
+    }
+
+    #homeSearch {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: white;
+      font-size: 15px;
+      padding: 10px;
+    }
+
+    #homeSearch::placeholder {
+      color: #888;
+    }
+
+    #searchEngine {
+      background: #303030;
+      border: 1px solid #454545;
+      color: white;
+      border-radius: 9px;
+      padding: 0 10px;
+      outline: none;
+      cursor: pointer;
+      max-width: 145px;
+    }
+
+    #searchEngine:focus {
+      border-color: var(--accent);
+    }
+
+    .search-button {
+      background: var(--accent);
+      border-color: var(--accent);
+      padding: 10px 18px;
+      font-weight: 700;
+    }
+
+    .search-button:hover {
+      background: #dc3535;
+    }
+
+    .shortcut-heading {
+      margin: 45px 0 17px;
+      color: #aaa;
       font-size: 12px;
-      border-top: 1px solid #303030;
+      text-align: left;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .shortcuts {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .shortcut {
+      background: #202020;
+      border: 1px solid #333;
+      border-radius: 13px;
+      padding: 18px 8px;
+      color: white;
+      cursor: pointer;
+      transition: .15s;
+    }
+
+    .shortcut:hover {
+      transform: translateY(-3px);
+      background: #292929;
+      border-color: var(--accent);
+    }
+
+    .shortcut-icon {
+      width: 34px;
+      height: 34px;
+      margin: 0 auto 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: #353535;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .shortcut-name {
+      font-size: 12px;
+      color: #ddd;
+    }
+
+    .home-footer {
+      color: #666;
+      font-size: 11px;
+      margin-top: 55px;
+    }
+
+    #status {
+      background: var(--surface);
+      color: var(--muted);
+      padding: 8px 13px;
+      font-size: 12px;
+      border-top: 1px solid var(--border);
     }
 
     @media(max-width: 850px) {
@@ -196,6 +416,27 @@
       button {
         padding: 9px;
       }
+
+      .shortcuts {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      #startPage {
+        padding: 25px 15px;
+      }
+
+      .search-box {
+        flex-wrap: wrap;
+      }
+
+      #homeSearch {
+        flex-basis: 100%;
+      }
+
+      #searchEngine {
+        flex: 1;
+        min-height: 40px;
+      }
     }
   </style>
 
@@ -205,7 +446,6 @@
 </head>
 
 <body>
-
   <header>
     <div class="topbar">
 
@@ -241,7 +481,69 @@
     <div id="bookmarks"></div>
   </header>
 
-  <main id="browser"></main>
+  <main id="browser">
+    <section id="startPage" class="visible">
+      <div class="home-content">
+
+        <img
+          class="home-logo"
+          src="https://www.image2url.com/r2/default/images/1797115058679-60c98077-c32e-49c1-9d88-b334948d4a26.jpg"
+          alt="Securdian"
+        >
+
+        <h1 class="home-title">SECUR<span>DIAN</span></h1>
+        <p class="home-subtitle">Your browser. Your community.</p>
+
+        <form id="homeSearchForm" class="search-box">
+          <input
+            id="homeSearch"
+            placeholder="Search the web or enter a URL..."
+            autocomplete="off"
+            spellcheck="false"
+          >
+
+          <select id="searchEngine" aria-label="Search engine">
+            <option value="google">Google</option>
+            <option value="duckduckgo">DuckDuckGo</option>
+            <option value="bing">Bing</option>
+            <option value="yahoo">Yahoo</option>
+            <option value="brave">Brave Search</option>
+          </select>
+
+          <button class="search-button" type="submit">Search</button>
+        </form>
+
+        <div class="shortcut-heading">Quick access</div>
+
+        <div class="shortcuts">
+          <button class="shortcut" data-url="https://www.google.com">
+            <div class="shortcut-icon">G</div>
+            <div class="shortcut-name">Google</div>
+          </button>
+
+          <button class="shortcut" data-url="https://www.youtube.com">
+            <div class="shortcut-icon">▶</div>
+            <div class="shortcut-name">YouTube</div>
+          </button>
+
+          <button class="shortcut" data-url="https://www.wikipedia.org">
+            <div class="shortcut-icon">W</div>
+            <div class="shortcut-name">Wikipedia</div>
+          </button>
+
+          <button class="shortcut" data-url="https://www.reddit.com">
+            <div class="shortcut-icon">R</div>
+            <div class="shortcut-name">Reddit</div>
+          </button>
+        </div>
+
+        <div class="home-footer">
+          SECURDIAN Browser · Browse freely
+        </div>
+
+      </div>
+    </section>
+  </main>
 
   <footer id="status">
     SECURDIAN Browser · Initializing...

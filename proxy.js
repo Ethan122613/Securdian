@@ -8,7 +8,21 @@ const tabsContainer = document.getElementById("tabs");
 const bookmarksContainer = document.getElementById("bookmarks");
 const statusElement = document.getElementById("status");
 
-const HOME_URL = "https://www.google.com";
+const startPage = document.getElementById("startPage");
+const homeSearchForm = document.getElementById("homeSearchForm");
+const homeSearch = document.getElementById("homeSearch");
+const searchEngineSelect = document.getElementById("searchEngine");
+
+const LOGO_URL =
+  "https://www.image2url.com/r2/default/images/1797115058679-60c98077-c32e-49c1-9d88-b334948d4a26.jpg";
+
+const SEARCH_ENGINES = {
+  google: "https://www.google.com/search?q=",
+  duckduckgo: "https://duckduckgo.com/?q=",
+  bing: "https://www.bing.com/search?q=",
+  yahoo: "https://search.yahoo.com/search?p=",
+  brave: "https://search.brave.com/search?q="
+};
 
 let controller = null;
 let activeTabId = null;
@@ -16,8 +30,22 @@ let nextTabId = 1;
 
 const tabs = [];
 
+let selectedSearchEngine =
+  localStorage.getItem("securdian-search-engine") || "google";
+
+if (!SEARCH_ENGINES[selectedSearchEngine]) {
+  selectedSearchEngine = "google";
+}
+
+searchEngineSelect.value = selectedSearchEngine;
+
 function setStatus(message) {
   statusElement.textContent = message;
+}
+
+function getSearchUrl(query) {
+  return SEARCH_ENGINES[selectedSearchEngine] +
+    encodeURIComponent(query);
 }
 
 function normalizeAddress(value) {
@@ -37,8 +65,65 @@ function normalizeAddress(value) {
     return "https://" + input;
   }
 
-  return "https://www.google.com/search?q=" +
-    encodeURIComponent(input);
+  return getSearchUrl(input);
+}
+
+function getFavicon(url) {
+  try {
+    const hostname = new URL(url).hostname;
+
+    return "https://www.google.com/s2/favicons?domain=" +
+      encodeURIComponent(hostname) + "&sz=64";
+  } catch {
+    return LOGO_URL;
+  }
+}
+
+function updateTabUrl(id, url) {
+  const tab = tabs.find(item => item.id === id);
+
+  if (!tab || !url) return;
+
+  tab.url = String(url);
+  tab.isHome = false;
+  tab.favicon = getFavicon(tab.url);
+
+  try {
+    tab.title = new URL(tab.url).hostname;
+  } catch {
+    tab.title = "New Tab";
+  }
+
+  if (activeTabId === id) {
+    addressInput.value = tab.url;
+    startPage.classList.remove("visible");
+  }
+
+  renderTabs();
+}
+
+function showHome(id) {
+  const tab = tabs.find(item => item.id === id);
+
+  if (!tab) return;
+
+  tab.isHome = true;
+  tab.url = "";
+  tab.title = "New Tab";
+  tab.favicon = LOGO_URL;
+
+  tab.iframe.classList.remove("active");
+
+  if (activeTabId === id) {
+    addressInput.value = "";
+    homeSearch.value = "";
+    startPage.classList.add("visible");
+    startPage.style.display = "block";
+    homeSearch.focus();
+  }
+
+  renderTabs();
+  setStatus("Securdian homepage.");
 }
 
 async function initializeProxy() {
@@ -50,7 +135,7 @@ async function initializeProxy() {
     }
 
     const registration = await navigator.serviceWorker.register(
-      "/controller/controller.sw.js",
+      "/sw.js",
       {
         scope: "/",
         updateViaCache: "none"
@@ -94,23 +179,23 @@ async function initializeProxy() {
     });
 
     await controller.wait();
+
     setInterval(() => {
-  navigator.serviceWorker.controller?.postMessage("keepalive");
-}, 15000);
+      navigator.serviceWorker.controller?.postMessage("keepalive");
+    }, 15000);
 
     setStatus("Securdian Browser ready.");
 
     loadBookmarks();
-    createTab(HOME_URL);
+    createTab();
 
   } catch (error) {
     console.error("Proxy initialization failed:", error);
-
     setStatus("Proxy initialization failed: " + error.message);
   }
 }
 
-function createTab(initialUrl = HOME_URL) {
+function createTab(initialUrl = null) {
   if (!controller) return;
 
   const id = nextTabId++;
@@ -118,63 +203,162 @@ function createTab(initialUrl = HOME_URL) {
   const iframe = document.createElement("iframe");
 
   iframe.className = "browser-frame";
-  iframe.setAttribute("allow", "autoplay; fullscreen; clipboard-read; clipboard-write");
+
+  iframe.setAttribute(
+    "allow",
+    "autoplay; fullscreen; clipboard-read; clipboard-write"
+  );
+
   iframe.setAttribute("referrerpolicy", "no-referrer");
 
   browser.appendChild(iframe);
 
-  const frame = controller.createFrame(iframe);
+  const urlWatcher = new window.$scramjetUtils.UrlWatcherPlugin(
+    url => updateTabUrl(id, url)
+  );
+
+  const frame = controller.createFrame(iframe, {
+    plugins: [urlWatcher]
+  });
 
   const tab = {
     id,
     iframe,
     frame,
-    url: initialUrl,
-    title: "New Tab"
+    url: "",
+    title: "New Tab",
+    favicon: LOGO_URL,
+    isHome: true
   };
 
   tabs.push(tab);
 
+  // Update the status when the proxied page finishes loading.
+  iframe.addEventListener("load", () => {
+    const currentTab = tabs.find(item => item.iframe === iframe);
+
+    if (
+      currentTab &&
+      currentTab.id === activeTabId &&
+      !currentTab.isHome &&
+      currentTab.url
+    ) {
+      setStatus("Loaded " + currentTab.url);
+    }
+  });
+
   switchTab(id);
-  navigate(initialUrl);
+
+  if (initialUrl) {
+    navigate(initialUrl);
+  } else {
+    showHome(id);
+  }
 
   return tab;
 }
 
 function switchTab(id) {
+  const tab = tabs.find(item => item.id === id);
+
+  if (!tab) return;
+
   activeTabId = id;
 
-  tabs.forEach(tab => {
-    tab.iframe.classList.toggle("active", tab.id === id);
+  tabs.forEach(item => {
+    item.iframe.classList.toggle(
+      "active",
+      item.id === id && !item.isHome
+    );
   });
+
+  if (tab.isHome) {
+    addressInput.value = "";
+    startPage.classList.add("visible");
+  } else {
+    addressInput.value = tab.url;
+    startPage.classList.remove("visible");
+  }
 
   renderTabs();
 
-  const tab = tabs.find(item => item.id === id);
-
-  if (tab) {
-    addressInput.value = tab.url;
+  if (tab.isHome) {
+    setStatus("Securdian homepage.");
+  } else {
+    setStatus("Viewing " + tab.url);
   }
+}
+
+function closeTab(id) {
+  const index = tabs.findIndex(item => item.id === id);
+
+  if (index === -1) return;
+
+  const closingActiveTab = activeTabId === id;
+  const tab = tabs[index];
+
+  tab.iframe.remove();
+  tabs.splice(index, 1);
+
+  if (tabs.length === 0) {
+    activeTabId = null;
+    renderTabs();
+    createTab();
+    return;
+  }
+
+  if (closingActiveTab) {
+    const nextIndex = Math.min(index, tabs.length - 1);
+    switchTab(tabs[nextIndex].id);
+  } else {
+    renderTabs();
+  }
+
+  setStatus("Tab closed.");
 }
 
 function renderTabs() {
   tabsContainer.replaceChildren();
 
   tabs.forEach(tab => {
-    const button = document.createElement("div");
+    const tabElement = document.createElement("div");
 
-    button.className =
+    tabElement.className =
       "tab" + (tab.id === activeTabId ? " active" : "");
 
-    button.textContent = tab.title;
+    tabElement.title = tab.url || "Securdian Homepage";
 
-    button.title = tab.url;
+    const favicon = document.createElement("img");
+    favicon.className = "tab-favicon";
+    favicon.src = tab.favicon || LOGO_URL;
+    favicon.alt = "";
 
-    button.addEventListener("click", () => {
+    favicon.addEventListener("error", () => {
+      favicon.src = LOGO_URL;
+    }, { once: true });
+
+    const title = document.createElement("span");
+    title.className = "tab-title";
+    title.textContent = tab.title;
+
+    const closeButton = document.createElement("button");
+    closeButton.className = "tab-close";
+    closeButton.type = "button";
+    closeButton.textContent = "×";
+    closeButton.title = "Close tab";
+    closeButton.setAttribute("aria-label", "Close " + tab.title);
+
+    closeButton.addEventListener("click", event => {
+      event.stopPropagation();
+      closeTab(tab.id);
+    });
+
+    tabElement.addEventListener("click", () => {
       switchTab(tab.id);
     });
 
-    tabsContainer.appendChild(button);
+    tabElement.append(favicon, title, closeButton);
+    tabsContainer.appendChild(tabElement);
   });
 }
 
@@ -188,9 +372,19 @@ function navigate(url) {
   if (!normalized) return;
 
   tab.url = normalized;
-  tab.title = new URL(normalized).hostname;
+  tab.isHome = false;
+  tab.favicon = getFavicon(normalized);
+
+  try {
+    tab.title = new URL(normalized).hostname;
+  } catch {
+    tab.title = "New Tab";
+  }
 
   addressInput.value = normalized;
+
+  startPage.classList.remove("visible");
+  tab.iframe.classList.add("active");
 
   renderTabs();
 
@@ -199,7 +393,7 @@ function navigate(url) {
   try {
     tab.frame.go(normalized);
   } catch (error) {
-    console.error(error);
+    console.error("Navigation failed:", error);
     setStatus("Navigation failed: " + error.message);
   }
 }
@@ -234,7 +428,10 @@ function loadBookmarks() {
 function saveBookmark() {
   const tab = tabs.find(item => item.id === activeTabId);
 
-  if (!tab) return;
+  if (!tab || tab.isHome || !tab.url) {
+    setStatus("Open a website before bookmarking.");
+    return;
+  }
 
   let bookmarks = [];
 
@@ -266,32 +463,86 @@ function saveBookmark() {
   setStatus("Bookmark saved.");
 }
 
+/* Address bar */
+
 addressForm.addEventListener("submit", event => {
   event.preventDefault();
   navigate(addressInput.value);
 });
 
+/* Homepage search */
+
+homeSearchForm.addEventListener("submit", event => {
+  event.preventDefault();
+
+  const query = homeSearch.value.trim();
+
+  if (query) {
+    navigate(query);
+  }
+});
+
+/* Search engine selection */
+
+searchEngineSelect.addEventListener("change", () => {
+  selectedSearchEngine = searchEngineSelect.value;
+
+  localStorage.setItem(
+    "securdian-search-engine",
+    selectedSearchEngine
+  );
+
+  setStatus(
+    "Search engine changed to " +
+    searchEngineSelect.options[searchEngineSelect.selectedIndex].text
+  );
+});
+
+/* Homepage shortcuts */
+
+document.querySelectorAll(".shortcut").forEach(button => {
+  button.addEventListener("click", () => {
+    navigate(button.dataset.url);
+  });
+});
+
+/* Browser controls */
+
 document.getElementById("backButton").addEventListener("click", () => {
   const tab = tabs.find(item => item.id === activeTabId);
-  tab?.frame.back();
+
+  if (tab && !tab.isHome) {
+    tab.frame.back();
+  }
 });
 
 document.getElementById("forwardButton").addEventListener("click", () => {
   const tab = tabs.find(item => item.id === activeTabId);
-  tab?.frame.forward();
+
+  if (tab && !tab.isHome) {
+    tab.frame.forward();
+  }
 });
 
 document.getElementById("reloadButton").addEventListener("click", () => {
   const tab = tabs.find(item => item.id === activeTabId);
-  tab?.frame.reload();
+
+  if (tab && !tab.isHome) {
+    setStatus("Reloading " + tab.url);
+    tab.frame.reload();
+  } else if (tab) {
+    showHome(tab.id);
+  }
 });
 
 document.getElementById("homeButton").addEventListener("click", () => {
-  navigate(HOME_URL);
+  if (activeTabId !== null) {
+    showHome(activeTabId);
+  }
 });
 
 document.getElementById("newTabButton").addEventListener("click", () => {
-  createTab(HOME_URL);
+  createTab();
 });
 
 document.getElementById("bookmarkButton").addEventListener("click", () => {
