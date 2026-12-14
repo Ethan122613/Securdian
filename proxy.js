@@ -24,6 +24,8 @@ const SEARCH_ENGINES = {
   brave: "https://search.brave.com/search?q="
 };
 
+const BOOKMARKS_KEY = "securdian-bookmarks";
+
 let controller = null;
 let activeTabId = null;
 let nextTabId = 1;
@@ -39,9 +41,13 @@ if (!SEARCH_ENGINES[selectedSearchEngine]) {
 
 searchEngineSelect.value = selectedSearchEngine;
 
+/* STATUS */
+
 function setStatus(message) {
   statusElement.textContent = message;
 }
+
+/* SEARCH */
 
 function getSearchUrl(query) {
   return SEARCH_ENGINES[selectedSearchEngine] +
@@ -68,6 +74,8 @@ function normalizeAddress(value) {
   return getSearchUrl(input);
 }
 
+/* FAVICON */
+
 function getFavicon(url) {
   try {
     const hostname = new URL(url).hostname;
@@ -78,6 +86,272 @@ function getFavicon(url) {
     return LOGO_URL;
   }
 }
+
+/* BOOKMARK STORAGE */
+
+function getBookmarks() {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(BOOKMARKS_KEY) || "[]"
+    );
+
+    return Array.isArray(saved)
+      ? saved.filter(item =>
+          item &&
+          typeof item.url === "string" &&
+          typeof item.title === "string"
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function storeBookmarks(bookmarks) {
+  localStorage.setItem(
+    BOOKMARKS_KEY,
+    JSON.stringify(bookmarks)
+  );
+
+  renderBookmarks();
+}
+
+function addBookmark(url, title) {
+  const bookmarks = getBookmarks();
+
+  const existing = bookmarks.find(
+    item => item.url === url
+  );
+
+  if (existing) {
+    setStatus("This page is already bookmarked.");
+    return false;
+  }
+
+  bookmarks.push({
+    id: crypto.randomUUID
+      ? crypto.randomUUID()
+      : String(Date.now()) + Math.random(),
+    title: title || url,
+    url,
+    createdAt: Date.now()
+  });
+
+  storeBookmarks(bookmarks);
+  setStatus("Bookmark saved.");
+
+  return true;
+}
+
+function deleteBookmark(id) {
+  const bookmarks = getBookmarks().filter(
+    item => item.id !== id
+  );
+
+  storeBookmarks(bookmarks);
+  setStatus("Bookmark deleted.");
+}
+
+function renameBookmark(id) {
+  const bookmarks = getBookmarks();
+  const bookmark = bookmarks.find(
+    item => item.id === id
+  );
+
+  if (!bookmark) return;
+
+  const newTitle = prompt(
+    "Enter a new bookmark name:",
+    bookmark.title
+  );
+
+  if (newTitle === null) return;
+
+  const trimmed = newTitle.trim();
+
+  if (!trimmed) {
+    alert("Bookmark name cannot be empty.");
+    return;
+  }
+
+  bookmark.title = trimmed;
+
+  storeBookmarks(bookmarks);
+  setStatus("Bookmark renamed.");
+}
+
+/* BOOKMARK BAR */
+
+function renderBookmarks() {
+  bookmarksContainer.replaceChildren();
+
+  const bookmarks = getBookmarks();
+
+  bookmarks.forEach(bookmark => {
+    const wrapper = document.createElement("div");
+    wrapper.className = "bookmark-item";
+
+    const openButton = document.createElement("button");
+    openButton.className = "bookmark";
+    openButton.textContent = bookmark.title;
+    openButton.title = bookmark.url;
+
+    openButton.addEventListener("click", () => {
+      navigate(bookmark.url);
+    });
+
+    const menuButton = document.createElement("button");
+    menuButton.className = "bookmark-menu";
+    menuButton.textContent = "⋮";
+    menuButton.title = "Bookmark options";
+
+    menuButton.addEventListener("click", event => {
+      event.stopPropagation();
+
+      const choice = prompt(
+        "Bookmark options:\n1. Rename\n2. Delete\n\nEnter 1 or 2:"
+      );
+
+      if (choice === "1") {
+        renameBookmark(bookmark.id);
+      } else if (choice === "2") {
+        deleteBookmark(bookmark.id);
+      }
+    });
+
+    wrapper.append(openButton, menuButton);
+    bookmarksContainer.appendChild(wrapper);
+  });
+
+  const managerButton = document.createElement("button");
+  managerButton.className = "bookmark-manager-button";
+  managerButton.textContent = "Manage Bookmarks";
+  managerButton.addEventListener("click", openBookmarkManager);
+
+  bookmarksContainer.appendChild(managerButton);
+}
+
+/* BOOKMARK MANAGER */
+
+function openBookmarkManager() {
+  const existing = document.getElementById(
+    "bookmarkManagerOverlay"
+  );
+
+  if (existing) {
+    existing.remove();
+    return;
+  }
+
+  const overlay = document.createElement("div");
+  overlay.id = "bookmarkManagerOverlay";
+
+  overlay.innerHTML = `
+    <div class="bookmark-manager">
+      <div class="bookmark-manager-header">
+        <div>
+          <h2>Bookmarks</h2>
+          <p>Manage your saved websites.</p>
+        </div>
+        <button class="bookmark-manager-close">×</button>
+      </div>
+
+      <div class="bookmark-manager-list"></div>
+
+      <div class="bookmark-manager-footer">
+        <span class="bookmark-count"></span>
+        <button class="bookmark-manager-done">Done</button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+
+  const list = overlay.querySelector(
+    ".bookmark-manager-list"
+  );
+
+  function refreshList() {
+    list.replaceChildren();
+
+    const bookmarks = getBookmarks();
+
+    overlay.querySelector(".bookmark-count").textContent =
+      `${bookmarks.length} saved bookmark${bookmarks.length === 1 ? "" : "s"}`;
+
+    if (!bookmarks.length) {
+      const empty = document.createElement("p");
+      empty.className = "bookmark-empty";
+      empty.textContent = "You haven't saved any bookmarks yet.";
+      list.appendChild(empty);
+      return;
+    }
+
+    bookmarks.forEach(bookmark => {
+      const item = document.createElement("div");
+      item.className = "bookmark-manager-item";
+
+      const info = document.createElement("div");
+      info.className = "bookmark-manager-info";
+
+      const title = document.createElement("strong");
+      title.textContent = bookmark.title;
+
+      const url = document.createElement("span");
+      url.textContent = bookmark.url;
+
+      info.append(title, url);
+
+      const actions = document.createElement("div");
+      actions.className = "bookmark-manager-actions";
+
+      const open = document.createElement("button");
+      open.textContent = "Open";
+
+      open.addEventListener("click", () => {
+        overlay.remove();
+        navigate(bookmark.url);
+      });
+
+      const rename = document.createElement("button");
+      rename.textContent = "Rename";
+
+      rename.addEventListener("click", () => {
+        renameBookmark(bookmark.id);
+        refreshList();
+      });
+
+      const remove = document.createElement("button");
+      remove.textContent = "Delete";
+      remove.className = "bookmark-delete";
+
+      remove.addEventListener("click", () => {
+        deleteBookmark(bookmark.id);
+        refreshList();
+      });
+
+      actions.append(open, rename, remove);
+      item.append(info, actions);
+      list.appendChild(item);
+    });
+  }
+
+  refreshList();
+
+  overlay.querySelector(".bookmark-manager-close")
+    .addEventListener("click", () => overlay.remove());
+
+  overlay.querySelector(".bookmark-manager-done")
+    .addEventListener("click", () => overlay.remove());
+
+  overlay.addEventListener("click", event => {
+    if (event.target === overlay) {
+      overlay.remove();
+    }
+  });
+}
+
+/* TAB URL UPDATES */
 
 function updateTabUrl(id, url) {
   const tab = tabs.find(item => item.id === id);
@@ -102,6 +376,8 @@ function updateTabUrl(id, url) {
   renderTabs();
 }
 
+/* HOMEPAGE */
+
 function showHome(id) {
   const tab = tabs.find(item => item.id === id);
 
@@ -125,6 +401,8 @@ function showHome(id) {
   renderTabs();
   setStatus("Securdian homepage.");
 }
+
+/* PROXY INITIALIZATION */
 
 async function initializeProxy() {
   try {
@@ -169,7 +447,6 @@ async function initializeProxy() {
     controller = new window.$scramjetController.Controller({
       serviceworker,
       transport,
-
       config: {
         prefix: "/~/scramjet/",
         scramjetPath: "/scram/scramjet.js",
@@ -184,9 +461,9 @@ async function initializeProxy() {
       navigator.serviceWorker.controller?.postMessage("keepalive");
     }, 15000);
 
+    renderBookmarks();
     setStatus("Securdian Browser ready.");
 
-    loadBookmarks();
     createTab();
 
   } catch (error) {
@@ -195,13 +472,14 @@ async function initializeProxy() {
   }
 }
 
+/* TABS */
+
 function createTab(initialUrl = null) {
   if (!controller) return;
 
   const id = nextTabId++;
 
   const iframe = document.createElement("iframe");
-
   iframe.className = "browser-frame";
 
   iframe.setAttribute(
@@ -233,7 +511,6 @@ function createTab(initialUrl = null) {
 
   tabs.push(tab);
 
-  // Update the status when the proxied page finishes loading.
   iframe.addEventListener("load", () => {
     const currentTab = tabs.find(item => item.iframe === iframe);
 
@@ -282,11 +559,11 @@ function switchTab(id) {
 
   renderTabs();
 
-  if (tab.isHome) {
-    setStatus("Securdian homepage.");
-  } else {
-    setStatus("Viewing " + tab.url);
-  }
+  setStatus(
+    tab.isHome
+      ? "Securdian homepage."
+      : "Viewing " + tab.url
+  );
 }
 
 function closeTab(id) {
@@ -346,7 +623,6 @@ function renderTabs() {
     closeButton.type = "button";
     closeButton.textContent = "×";
     closeButton.title = "Close tab";
-    closeButton.setAttribute("aria-label", "Close " + tab.title);
 
     closeButton.addEventListener("click", event => {
       event.stopPropagation();
@@ -361,6 +637,13 @@ function renderTabs() {
     tabsContainer.appendChild(tabElement);
   });
 }
+
+/* NAVIGATION */
+window.addEventListener("securdian:navigate", event => {
+  if (event.detail) {
+    navigate(event.detail);
+  }
+});
 
 function navigate(url) {
   const tab = tabs.find(item => item.id === activeTabId);
@@ -398,32 +681,7 @@ function navigate(url) {
   }
 }
 
-function loadBookmarks() {
-  let bookmarks = [];
-
-  try {
-    bookmarks = JSON.parse(
-      localStorage.getItem("securdian-bookmarks") || "[]"
-    );
-  } catch {
-    bookmarks = [];
-  }
-
-  bookmarksContainer.replaceChildren();
-
-  bookmarks.forEach(bookmark => {
-    const button = document.createElement("button");
-
-    button.className = "bookmark";
-    button.textContent = bookmark.title;
-
-    button.addEventListener("click", () => {
-      navigate(bookmark.url);
-    });
-
-    bookmarksContainer.appendChild(button);
-  });
-}
+/* SAVE CURRENT PAGE */
 
 function saveBookmark() {
   const tab = tabs.find(item => item.id === activeTabId);
@@ -433,44 +691,17 @@ function saveBookmark() {
     return;
   }
 
-  let bookmarks = [];
-
-  try {
-    bookmarks = JSON.parse(
-      localStorage.getItem("securdian-bookmarks") || "[]"
-    );
-  } catch {
-    bookmarks = [];
-  }
-
-  if (bookmarks.some(item => item.url === tab.url)) {
-    setStatus("This page is already bookmarked.");
-    return;
-  }
-
-  bookmarks.push({
-    title: tab.title,
-    url: tab.url
-  });
-
-  localStorage.setItem(
-    "securdian-bookmarks",
-    JSON.stringify(bookmarks)
-  );
-
-  loadBookmarks();
-
-  setStatus("Bookmark saved.");
+  addBookmark(tab.url, tab.title);
 }
 
-/* Address bar */
+/* ADDRESS BAR */
 
 addressForm.addEventListener("submit", event => {
   event.preventDefault();
   navigate(addressInput.value);
 });
 
-/* Homepage search */
+/* HOMEPAGE SEARCH */
 
 homeSearchForm.addEventListener("submit", event => {
   event.preventDefault();
@@ -482,7 +713,7 @@ homeSearchForm.addEventListener("submit", event => {
   }
 });
 
-/* Search engine selection */
+/* SEARCH ENGINE */
 
 searchEngineSelect.addEventListener("change", () => {
   selectedSearchEngine = searchEngineSelect.value;
@@ -498,7 +729,7 @@ searchEngineSelect.addEventListener("change", () => {
   );
 });
 
-/* Homepage shortcuts */
+/* HOMEPAGE SHORTCUTS */
 
 document.querySelectorAll(".shortcut").forEach(button => {
   button.addEventListener("click", () => {
@@ -506,7 +737,7 @@ document.querySelectorAll(".shortcut").forEach(button => {
   });
 });
 
-/* Browser controls */
+/* BROWSER CONTROLS */
 
 document.getElementById("backButton").addEventListener("click", () => {
   const tab = tabs.find(item => item.id === activeTabId);
@@ -548,5 +779,7 @@ document.getElementById("newTabButton").addEventListener("click", () => {
 document.getElementById("bookmarkButton").addEventListener("click", () => {
   saveBookmark();
 });
+
+/* START */
 
 initializeProxy();

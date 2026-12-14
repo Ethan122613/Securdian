@@ -438,6 +438,561 @@
         min-height: 40px;
       }
     }
+  
+.bookmark-item {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 3px;
+}
+
+.bookmark-menu,
+.bookmark-manager-button {
+  padding: 6px 9px;
+  font-size: 12px;
+}
+
+.bookmark-menu {
+  border: 0;
+  background: transparent;
+}
+
+#bookmarkManagerOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(0, 0, 0, .72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.bookmark-manager {
+  width: min(650px, 100%);
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  background: #191919;
+  color: white;
+  border: 1px solid #383838;
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: 0 20px 80px #0009;
+}
+
+.bookmark-manager-header,
+.bookmark-manager-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+
+.bookmark-manager-header h2 {
+  font-size: 21px;
+}
+
+.bookmark-manager-header p,
+.bookmark-count {
+  color: #999;
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+.bookmark-manager-close {
+  font-size: 22px;
+}
+
+.bookmark-manager-list {
+  overflow-y: auto;
+  margin: 20px 0;
+}
+
+.bookmark-manager-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 13px 0;
+  border-bottom: 1px solid #303030;
+}
+
+.bookmark-manager-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.bookmark-manager-info strong,
+.bookmark-manager-info span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bookmark-manager-info strong {
+  font-size: 13px;
+}
+
+.bookmark-manager-info span {
+  color: #999;
+  font-size: 11px;
+}
+
+.bookmark-manager-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.bookmark-manager-actions button,
+.bookmark-manager-done {
+  font-size: 11px;
+  padding: 7px 9px;
+}
+
+.bookmark-manager-actions .bookmark-delete {
+  background: #482020;
+  border-color: #753333;
+}
+
+.bookmark-empty {
+  color: #999;
+  text-align: center;
+  padding: 35px 10px;
+  font-size: 13px;
+}
+
+@media(max-width: 600px) {
+  .bookmark-manager-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .bookmark-manager-actions {
+    width: 100%;
+  }
+}
+
+
+/* BROWSER CUSTOMIZATION */
+
+:root {
+  --control-radius: 9px;
+  --homepage-background: #111111;
+}
+
+button,
+select,
+input {
+  border-radius: var(--control-radius);
+}
+
+#startPage {
+  background-color: var(--homepage-background);
+  background-image:
+    radial-gradient(ellipse at 50% 35%, #292020 0%, transparent 48%);
+  background-size: cover;
+  background-position: center;
+}
+
+body[data-theme="light"] {
+  --background: #f1f3f5;
+  --surface: #ffffff;
+  --surface-2: #e8eaed;
+  --surface-3: #dce0e5;
+  --border: #d1d5db;
+  --text: #171717;
+  --muted: #666;
+}
+
+body[data-theme="light"] button {
+  color: #171717;
+  border-color: #d1d5db;
+}
+
+body[data-theme="light"] #address {
+  background: #f5f5f5;
+  color: #171717;
+  border-color: #d1d5db;
+}
+
+body[data-theme="light"] #tabs,
+body[data-theme="light"] #bookmarks {
+  background: #e8eaed;
+  border-color: #d1d5db;
+}
+
+body[data-theme="light"] .tab {
+  background: #f5f5f5;
+  color: #171717;
+}
+
+body[data-theme="light"] .tab.active {
+  background: #fff;
+}
+
+body[data-theme="light"] #startPage {
+  color: #171717;
+}
+
+body[data-theme="light"] .home-subtitle,
+body[data-theme="light"] .shortcut-heading,
+body[data-theme="light"] .shortcut-name {
+  color: #555;
+}
+
+body[data-theme="light"] .search-box,
+body[data-theme="light"] .shortcut {
+  background: #fff;
+  border-color: #d1d5db;
+  color: #171717;
+}
+
+body[data-theme="light"] #homeSearch {
+  color: #171717;
+}
+
+body[data-theme="light"] #searchEngine {
+  background: #eee;
+  color: #171717;
+}
+
+body[data-theme="midnight"] {
+  --background: #101629;
+  --surface: #151f35;
+  --surface-2: #1e2a45;
+  --surface-3: #293753;
+  --border: #30405d;
+}
+
+body[data-theme="midnight"] #startPage {
+  background-color: #101629;
+  background-image: radial-gradient(ellipse at 50% 35%, #1e3154, transparent 60%);
+}
+
+body[data-theme="amoled"] {
+  --background: #000;
+  --surface: #050505;
+  --surface-2: #101010;
+  --surface-3: #181818;
+  --border: #222;
+}
+
+body[data-theme="amoled"] #startPage {
+  background-color: #000;
+  background-image: none;
+}
+
+body.square-controls {
+  --control-radius: 2px;
+}
+
+.settings-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 11000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(0,0,0,.75);
+}
+
+.settings-overlay.open {
+  display: flex;
+}
+
+.settings-panel {
+  width: min(580px, 100%);
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: 0 20px 70px #0009;
+}
+
+.settings-header,
+.settings-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.settings-header h2 {
+  margin: 0;
+  font-size: 21px;
+}
+
+.settings-header p,
+.settings-footer span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.settings-header p {
+  margin: 7px 0 0;
+}
+
+.settings-content {
+  overflow-y: auto;
+  padding: 12px 2px;
+}
+
+.setting-group {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.setting-group h3 {
+  font-size: 14px;
+  margin: 0 0 13px;
+}
+
+.setting-group label {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 12px 0 7px;
+}
+
+.setting-group select,
+.setting-group input[type="url"] {
+  width: 100%;
+  padding: 11px;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.setting-group input[type="color"] {
+  display: block;
+  width: 55px;
+  height: 38px;
+  padding: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.accent-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.accent-choice {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: var(--choice);
+  border: 2px solid white;
+  border-radius: 50%;
+}
+
+.reset-settings {
+  margin-top: 18px;
+  background: #492020;
+  border-color: #783333;
+}
+
+.settings-footer {
+  padding-top: 15px;
+  border-top: 1px solid var(--border);
+}
+
+@media(max-width: 600px) {
+  .settings-panel {
+    padding: 16px;
+  }
+}
+
+/* CUSTOM HOMEPAGE */
+
+.home-greeting {
+  color: var(--muted);
+  font-size: 15px;
+  margin: 0 0 12px;
+}
+
+.shortcut.dragging {
+  opacity: .4;
+}
+
+.shortcut.drag-over {
+  border-color: var(--accent);
+  transform: scale(1.03);
+}
+
+.customize-homepage-button {
+  margin-top: 20px;
+  background: var(--surface-2);
+  border-color: var(--border);
+  font-size: 12px;
+}
+
+.homepage-settings-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(0,0,0,.75);
+}
+
+.homepage-settings-panel {
+  width: min(600px, 100%);
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px;
+}
+
+.homepage-settings-header,
+.homepage-settings-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.homepage-settings-header h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.homepage-settings-content {
+  overflow-y: auto;
+  padding: 15px 2px;
+}
+
+.homepage-settings-content h3 {
+  font-size: 14px;
+  margin: 22px 0 12px;
+}
+
+.homepage-setting-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+  font-size: 13px;
+}
+
+.homepage-setting-field input {
+  width: 100%;
+  padding: 11px;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.homepage-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.homepage-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.homepage-shortcut-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.homepage-shortcut-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.homepage-shortcut-info strong,
+.homepage-shortcut-info span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.homepage-shortcut-info strong {
+  font-size: 13px;
+}
+
+.homepage-shortcut-info span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.homepage-shortcut-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.homepage-shortcut-actions button,
+.homepage-add-shortcut,
+.homepage-reset {
+  font-size: 12px;
+}
+
+.homepage-shortcut-delete {
+  background: #482020;
+}
+
+.homepage-add-shortcut {
+  margin-top: 15px;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.homepage-reset {
+  margin-top: 20px;
+}
+
+.homepage-settings-footer {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  justify-content: flex-end;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media(max-width: 600px) {
+  .homepage-settings-panel {
+    padding: 15px;
+  }
+
+  .homepage-shortcut-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
   </style>
 
   <script src="/scram/scramjet.js"></script>
@@ -474,6 +1029,7 @@
 
       <button id="bookmarkButton" title="Bookmark" aria-label="Bookmark">☆</button>
       <button id="newTabButton" title="New tab" aria-label="New tab">+</button>
+      <button id="browserSettingsButton" title="Browser settings" aria-label="Browser settings">⚙</button>
 
     </div>
 
@@ -491,9 +1047,11 @@
           alt="Securdian"
         >
 
+        <p id="homeGreeting" class="home-greeting">Welcome to your browser.</p>
         <h1 class="home-title">SECUR<span>DIAN</span></h1>
         <p class="home-subtitle">Your browser. Your community.</p>
 
+        <section id="homeSearchSection"></section>
         <form id="homeSearchForm" class="search-box">
           <input
             id="homeSearch"
@@ -515,40 +1073,249 @@
 
         <div class="shortcut-heading">Quick access</div>
 
-        <div class="shortcuts">
-          <button class="shortcut" data-url="https://www.google.com">
-            <div class="shortcut-icon">G</div>
-            <div class="shortcut-name">Google</div>
-          </button>
+        <section id="shortcutsSection">
+  <div class="shortcut-heading">Quick access</div>
+  <div class="shortcuts"></div>
+</section>
 
-          <button class="shortcut" data-url="https://www.youtube.com">
-            <div class="shortcut-icon">▶</div>
-            <div class="shortcut-name">YouTube</div>
-          </button>
+<div id="homeFooter" class="home-footer">
+  SECURDIAN Browser · Browse freely
+</div>
 
-          <button class="shortcut" data-url="https://www.wikipedia.org">
-            <div class="shortcut-icon">W</div>
-            <div class="shortcut-name">Wikipedia</div>
-          </button>
-
-          <button class="shortcut" data-url="https://www.reddit.com">
-            <div class="shortcut-icon">R</div>
-            <div class="shortcut-name">Reddit</div>
-          </button>
-        </div>
-
-        <div class="home-footer">
-          SECURDIAN Browser · Browse freely
-        </div>
+<button id="customizeHomepageButton" class="customize-homepage-button">
+  ⚙ Customize Homepage
+</button>
 
       </div>
     </section>
+  
+<div id="browserSettingsOverlay" class="settings-overlay">
+  <section class="settings-panel">
+    <div class="settings-header">
+      <div>
+        <h2>Browser Settings</h2>
+        <p>Customize your Securdian browsing experience.</p>
+      </div>
+      <button id="closeBrowserSettings" aria-label="Close settings">×</button>
+    </div>
+
+    <div class="settings-content">
+      <div class="setting-group">
+        <h3>Theme</h3>
+        <select id="browserTheme">
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+          <option value="midnight">Midnight</option>
+          <option value="amoled">AMOLED Black</option>
+        </select>
+      </div>
+
+      <div class="setting-group">
+        <h3>Accent Color</h3>
+        <div class="accent-options">
+          <button class="accent-choice" data-color="#EF4444" style="--choice:#EF4444" aria-label="Red"></button>
+          <button class="accent-choice" data-color="#3B82F6" style="--choice:#3B82F6" aria-label="Blue"></button>
+          <button class="accent-choice" data-color="#A855F7" style="--choice:#A855F7" aria-label="Purple"></button>
+          <button class="accent-choice" data-color="#22C55E" style="--choice:#22C55E" aria-label="Green"></button>
+          <button class="accent-choice" data-color="#F59E0B" style="--choice:#F59E0B" aria-label="Orange"></button>
+          <input id="customAccent" type="color" value="#EF4444" aria-label="Custom accent color">
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <h3>Homepage Background</h3>
+        <label for="homepageBackground">Background color</label>
+        <input id="homepageBackground" type="color" value="#111111">
+
+        <label for="homepageImage">Background image URL</label>
+        <input id="homepageImage" type="url" placeholder="https://example.com/background.jpg">
+
+        <button id="applyHomepageImage">Apply Image</button>
+        <button id="removeHomepageImage">Remove Image</button>
+      </div>
+
+      <div class="setting-group">
+        <h3>Browser Controls</h3>
+        <select id="browserCorners">
+          <option value="rounded">Rounded corners</option>
+          <option value="square">Square corners</option>
+        </select>
+      </div>
+
+      <button id="resetBrowserSettings" class="reset-settings">
+        Reset Settings
+      </button>
+    </div>
+
+    <div class="settings-footer">
+      <span>Settings save automatically.</span>
+      <button id="doneBrowserSettings">Done</button>
+    </div>
+  </section>
+</div>
   </main>
 
   <footer id="status">
     SECURDIAN Browser · Initializing...
   </footer>
 
+  <script>
+
+/* SECURDIAN BROWSER SETTINGS */
+
+(() => {
+  const STORAGE_KEY = "securdian-browser-settings";
+
+  const defaults = {
+    theme: "dark",
+    accent: "#EF4444",
+    background: "#111111",
+    backgroundImage: "",
+    corners: "rounded"
+  };
+
+  let settings = { ...defaults };
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    settings = { ...defaults, ...saved };
+  } catch {
+    settings = { ...defaults };
+  }
+
+  const overlay = document.getElementById("browserSettingsOverlay");
+  const theme = document.getElementById("browserTheme");
+  const customAccent = document.getElementById("customAccent");
+  const background = document.getElementById("homepageBackground");
+  const homepageImage = document.getElementById("homepageImage");
+  const corners = document.getElementById("browserCorners");
+  const startPage = document.getElementById("startPage");
+
+  function saveSettings() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    applySettings();
+  }
+
+  function applySettings() {
+    document.body.dataset.theme = settings.theme;
+    document.documentElement.style.setProperty("--accent", settings.accent);
+    document.documentElement.style.setProperty(
+      "--homepage-background",
+      settings.background
+    );
+
+    document.body.classList.toggle(
+      "square-controls",
+      settings.corners === "square"
+    );
+
+    if (settings.backgroundImage) {
+      startPage.style.backgroundImage =
+        `linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.35)), url(${JSON.stringify(settings.backgroundImage)})`;
+    } else {
+      startPage.style.backgroundImage = "";
+    }
+
+    theme.value = settings.theme;
+    customAccent.value = settings.accent;
+    background.value = settings.background;
+    homepageImage.value = settings.backgroundImage;
+    corners.value = settings.corners;
+  }
+
+  function openSettings() {
+    overlay.classList.add("open");
+  }
+
+  function closeSettings() {
+    overlay.classList.remove("open");
+  }
+
+  document.getElementById("browserSettingsButton")
+    .addEventListener("click", openSettings);
+
+  document.getElementById("closeBrowserSettings")
+    .addEventListener("click", closeSettings);
+
+  document.getElementById("doneBrowserSettings")
+    .addEventListener("click", closeSettings);
+
+  overlay.addEventListener("click", event => {
+    if (event.target === overlay) closeSettings();
+  });
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeSettings();
+  });
+
+  theme.addEventListener("change", () => {
+    settings.theme = theme.value;
+    saveSettings();
+  });
+
+  customAccent.addEventListener("input", () => {
+    settings.accent = customAccent.value;
+    saveSettings();
+  });
+
+  document.querySelectorAll(".accent-choice").forEach(button => {
+    button.addEventListener("click", () => {
+      settings.accent = button.dataset.color;
+      saveSettings();
+    });
+  });
+
+  background.addEventListener("input", () => {
+    settings.background = background.value;
+    saveSettings();
+  });
+
+  corners.addEventListener("change", () => {
+    settings.corners = corners.value;
+    saveSettings();
+  });
+
+  document.getElementById("applyHomepageImage")
+    .addEventListener("click", () => {
+      const value = homepageImage.value.trim();
+
+      if (!value) {
+        alert("Enter an image URL first.");
+        return;
+      }
+
+      try {
+        const url = new URL(value);
+
+        if (!["https:", "http:"].includes(url.protocol)) {
+          throw new Error("Invalid protocol");
+        }
+
+        settings.backgroundImage = url.href;
+        saveSettings();
+      } catch {
+        alert("Please enter a valid HTTP or HTTPS image URL.");
+      }
+    });
+
+  document.getElementById("removeHomepageImage")
+    .addEventListener("click", () => {
+      settings.backgroundImage = "";
+      saveSettings();
+    });
+
+  document.getElementById("resetBrowserSettings")
+    .addEventListener("click", () => {
+      settings = { ...defaults };
+      saveSettings();
+    });
+
+  applySettings();
+})();
+
+  </script>
+
   <script type="module" src="/proxy.js"></script>
+  <script type="module" src="/homepage.js"></script>
 </body>
 </html>

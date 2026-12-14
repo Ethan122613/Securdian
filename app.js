@@ -61,6 +61,14 @@ function applySettings() {
 }
 
 function navigate(page) {
+  const pageContent = document.getElementById("pageContent");
+
+  // Give Browser Tab its own full-size layout.
+  pageContent.classList.toggle(
+    "browser-page",
+    page === "Browser Tab"
+  );
+
   document.querySelectorAll(".nav-item").forEach(button => {
     button.classList.toggle(
       "active",
@@ -191,15 +199,6 @@ function renderBrowserTab() {
         src="/proxy.html"
         title="Securdian Browser"
         allow="clipboard-read; clipboard-write; fullscreen"
-        style="
-          display:block;
-          width:100%;
-          height:calc(100vh - 145px);
-          min-height:500px;
-          border:1px solid var(--border, #333);
-          border-radius:14px;
-          background:#111;
-        "
       ></iframe>
     </section>
   `;
