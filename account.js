@@ -1,4 +1,3 @@
-
 import { auth, db, authPersistence } from "./firebase.js";
 import { openAccountPage } from "./account-page.js";
 
@@ -17,7 +16,9 @@ import {
   doc,
   getDoc,
   runTransaction,
-  serverTimestamp
+  serverTimestamp,
+  setDoc,
+  onSnapshot
 } from "firebase/firestore";
 
 const $ = selector => document.querySelector(selector);
@@ -25,6 +26,83 @@ const $ = selector => document.querySelector(selector);
 let accountModal = null;
 let accountMode = "login";
 let authListenerVersion = 0;
+
+let profileListener = null;
+let presenceTimer = null;
+let directoryProfile = null;
+let presenceWriteInProgress = false;
+let presenceWriteQueued = false;
+
+function stopMemberPresence() {
+  if (profileListener) {
+    profileListener();
+    profileListener = null;
+  }
+
+  if (presenceTimer) {
+    clearInterval(presenceTimer);
+    presenceTimer = null;
+  }
+
+  directoryProfile = null;
+  presenceWriteQueued = false;
+}
+
+async function publishMemberPresence(user) {
+  if (!user || !directoryProfile || auth.currentUser?.uid !== user.uid) return;
+
+  if (presenceWriteInProgress) {
+    presenceWriteQueued = true;
+    return;
+  }
+
+  presenceWriteInProgress = true;
+
+  try {
+    await setDoc(doc(db, "memberDirectory", user.uid), {
+      uid: user.uid,
+      username: directoryProfile.username || "Member",
+      displayName: directoryProfile.displayName || user.displayName || "Securdian User",
+      photoURL: directoryProfile.photoURL || "",
+      role: directoryProfile.role || "Member",
+      lastSeenAt: serverTimestamp()
+    }, { merge: true });
+  } catch (error) {
+    console.error("Member presence update failed:", error);
+  } finally {
+    presenceWriteInProgress = false;
+
+    if (presenceWriteQueued && auth.currentUser?.uid === user.uid) {
+      presenceWriteQueued = false;
+      void publishMemberPresence(user);
+    }
+  }
+}
+
+function startMemberPresence(user) {
+  stopMemberPresence();
+
+  if (!user) return;
+
+  profileListener = onSnapshot(
+    doc(db, "users", user.uid),
+    snapshot => {
+      if (!snapshot.exists() || auth.currentUser?.uid !== user.uid) return;
+
+      directoryProfile = snapshot.data();
+      void publishMemberPresence(user);
+
+      if (!presenceTimer) {
+        presenceTimer = setInterval(() => {
+          void publishMemberPresence(user);
+        }, 30000);
+      }
+    },
+    error => {
+      console.error("Member profile listener failed:", error);
+    }
+  );
+}
 
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
@@ -489,14 +567,21 @@ async function loginAccount() {
 
 async function handleGoogleSignIn() {
   const button = $("#googleSignIn");
+
   button.disabled = true;
   button.textContent = "Connecting to Google...";
 
   try {
     await authPersistence;
 
-    const result = await signInWithPopup(auth, googleProvider);
+    console.log("[Google] Opening authentication popup...");
+
+const result = await signInWithPopup(auth, googleProvider);
+
+console.log("[Google] Popup returned successfully.");
     const user = result.user;
+
+    console.log("[Google] Authentication successful:", user.uid);
 
     const snapshot = await getDoc(doc(db, "users", user.uid));
 
@@ -507,13 +592,20 @@ async function handleGoogleSignIn() {
     }
 
     $("#accountDisplayName").value = user.displayName || "";
+
     setAccountMode("google-setup");
     accountModal.style.display = "flex";
 
-    showAccountMessage("Google connected! Choose your Securdian username.");
+    showAccountMessage(
+      "Google connected! Choose your Securdian username."
+    );
+
   } catch (error) {
-    console.error("Google sign-in error:", error);
+    console.error("[Google] Sign-in error:", error);
+    console.error("[Google] Error code:", error.code);
+
     showAccountMessage(getFriendlyError(error));
+
   } finally {
     button.disabled = false;
     button.textContent = "Continue with Google";
@@ -659,6 +751,9 @@ if (signInButton) {
 onAuthStateChanged(auth, async user => {
   const version = ++authListenerVersion;
 
+  // Stop the previous account's heartbeat/listener before switching sessions.
+  stopMemberPresence();
+
   if (!user) {
     updateSidebar(null);
 
@@ -680,7 +775,12 @@ onAuthStateChanged(auth, async user => {
       auth.currentUser?.uid !== user.uid
     ) return;
 
-    updateSidebar(user, snapshot.exists() ? snapshot.data() : null);
+    const profile = snapshot.exists() ? snapshot.data() : null;
+    updateSidebar(user, profile);
+
+    if (profile) {
+      startMemberPresence(user);
+    }
   } catch (error) {
     if (
       version !== authListenerVersion ||

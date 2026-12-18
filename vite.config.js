@@ -37,9 +37,7 @@ function serveAssets(server) {
         "http://localhost"
       ).pathname;
 
-      if (!pathname.startsWith(prefix)) {
-        return next();
-      }
+      if (!pathname.startsWith(prefix)) return next();
 
       const relativePath = decodeURIComponent(
         pathname.slice(prefix.length)
@@ -56,9 +54,7 @@ function serveAssets(server) {
       }
 
       fs.stat(filePath, (error, stats) => {
-        if (error || !stats.isFile()) {
-          return next();
-        }
+        if (error || !stats.isFile()) return next();
 
         res.setHeader(
           "Content-Type",
@@ -86,12 +82,7 @@ function securdianProxy() {
       serveAssets(server);
 
       server.middlewares.use((req, res, next) => {
-        res.setHeader(
-          "Cross-Origin-Opener-Policy",
-          "same-origin"
-        );
-
-        res.setHeader(
+         res.setHeader(
           "Cross-Origin-Embedder-Policy",
           "credentialless"
         );
@@ -119,11 +110,6 @@ export default defineConfig({
   server: {
     host: "0.0.0.0",
     port: 5173,
-    strictPort: true,
-
-    headers: {
-      "Cross-Origin-Opener-Policy": "same-origin",
-      "Cross-Origin-Embedder-Policy": "credentialless"
-    }
+    strictPort: true
   }
 });

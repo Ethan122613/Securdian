@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service cloud.firestore {
@@ -12,6 +11,18 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == userId;
     }
 
+    function isStaff() {
+      return signedIn()
+        && request.auth.token.role in [
+          'Owner',
+          'Co-Owner',
+          'Community Manager',
+          'Admin',
+          'Mod'
+        ];
+    }
+
+    // USERNAMES
     match /usernames/{usernameLower} {
       allow read: if true;
 
@@ -29,6 +40,7 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // USER PROFILES
     match /users/{userId} {
       allow read: if ownsUser(userId);
 
@@ -77,6 +89,95 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // MEMBER DIRECTORY
+    match /memberDirectory/{userId} {
+      allow read: if signedIn();
+
+      allow create, update: if ownsUser(userId)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'uid',
+          'username',
+          'displayName',
+          'photoURL',
+          'role',
+          'lastSeenAt'
+        ])
+        && request.resource.data.username is string
+        && request.resource.data.displayName is string
+        && request.resource.data.photoURL is string
+        && request.resource.data.role is string
+        && request.resource.data.lastSeenAt == request.time
+        && get(
+          /databases/$(database)/documents/users/$(userId)
+        ).data.username == request.resource.data.username
+        && get(
+          /databases/$(database)/documents/users/$(userId)
+        ).data.displayName == request.resource.data.displayName
+        && get(
+          /databases/$(database)/documents/users/$(userId)
+        ).data.get('photoURL', '') == request.resource.data.photoURL
+        && get(
+          /databases/$(database)/documents/users/$(userId)
+        ).data.get('role', 'Member') == request.resource.data.role;
+
+      allow delete: if ownsUser(userId);
+    }
+
+    // GENERAL CHAT
+    match /channels/{channelId}/messages/{messageId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && channelId == 'general'
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username is string
+        && request.resource.data.displayName is string
+        && request.resource.data.photoURL is string
+        && request.resource.data.role is string
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 1
+        && request.resource.data.message.size() <= 1000
+        && request.resource.data.createdAt == request.time
+        && get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.displayName == request.resource.data.displayName
+        && get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.username == request.resource.data.username
+        && get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.get('photoURL', '') == request.resource.data.photoURL
+        && get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.get('role', 'Member') == request.resource.data.role
+        && request.resource.data.role == request.auth.token.role
+        && request.resource.data.keys().hasOnly([
+          'uid',
+          'username',
+          'displayName',
+          'photoURL',
+          'role',
+          'message',
+          'createdAt'
+        ]);
+
+      allow delete: if signedIn()
+        && (
+          resource.data.uid == request.auth.uid
+          || isStaff()
+        );
+
+      allow update: if false;
+    }
+
+    // MODERATION LOGS
+    match /moderationLogs/{logId} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+
+    // DENY EVERYTHING ELSE
     match /{document=**} {
       allow read, write: if false;
     }

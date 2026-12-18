@@ -1,4 +1,6 @@
 
+import { renderChat, cleanupChat } from "./chat.js";
+
 const root = document.documentElement;
 const body = document.body;
 
@@ -63,7 +65,10 @@ function applySettings() {
 function navigate(page) {
   const pageContent = document.getElementById("pageContent");
 
-  // Give Browser Tab its own full-size layout.
+  if (page !== "Chat") {
+    cleanupChat();
+  }
+
   pageContent.classList.toggle(
     "browser-page",
     page === "Browser Tab"
@@ -84,6 +89,8 @@ function navigate(page) {
     renderSettings();
   } else if (page === "Browser Tab") {
     renderBrowserTab();
+  } else if (page === "Chat") {
+    renderChat(pageContent);
   } else {
     renderComingSoon(page);
   }
@@ -207,7 +214,6 @@ function renderBrowserTab() {
 function renderComingSoon(page) {
   const descriptions = {
     Games: "Your browser game collection will live here.",
-    Chat: "Your community channels, messages, and members will live here.",
     Music: "Your music services and authorized audio sources will live here.",
     Movies: "Discover movies through legal streaming services.",
     AI: "Connect supported AI providers through secure server endpoints.",
