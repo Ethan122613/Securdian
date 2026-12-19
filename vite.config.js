@@ -82,10 +82,7 @@ function securdianProxy() {
       serveAssets(server);
 
       server.middlewares.use((req, res, next) => {
-         res.setHeader(
-          "Cross-Origin-Embedder-Policy",
-          "credentialless"
-        );
+         
 
         next();
       });

@@ -1,6 +1,6 @@
 
 import express from "express";
-import { adminAuth } from "./firebase-admin.mjs";
+import { adminAuth, adminDb } from "./firebase-admin.mjs";
 import { assignRole } from "./role-service.mjs";
 
 const app = express();
@@ -8,7 +8,7 @@ const PORT = 3001;
 
 app.use(express.json({ limit: "20kb" }));
 
-// Restrict browser access to your local Securdian frontend.
+// Restrict browser access to the local Securdian frontend.
 app.use((req, res, next) => {
   const allowedOrigins = [
     "http://localhost:5173",
@@ -67,6 +67,67 @@ app.get("/api/health", (req, res) => {
     status: "online",
     service: "Securdian Backend"
   });
+});
+
+// Automatically provision the Member role for new accounts.
+// Users can only provision their own account.
+// Existing staff roles are never overwritten.
+app.post("/api/provision-member", authenticate, async (req, res) => {
+  try {
+    const uid = req.user.uid;
+
+    const userRecord = await adminAuth.getUser(uid);
+    const existingClaims = userRecord.customClaims || {};
+
+    // Never overwrite an existing role.
+    if (existingClaims.role) {
+      return res.json({
+        success: true,
+        role: existingClaims.role,
+        alreadyAssigned: true
+      });
+    }
+
+    // Only accounts whose Firestore profile says Member
+    // are eligible for automatic Member provisioning.
+    const profileSnapshot = await adminDb
+      .collection("users")
+      .doc(uid)
+      .get();
+
+    if (!profileSnapshot.exists) {
+      return res.status(404).json({
+        error: "Account profile not found."
+      });
+    }
+
+    const profile = profileSnapshot.data();
+
+    if (profile.role !== "Member") {
+      return res.status(403).json({
+        error: "Automatic provisioning is only available for Member accounts."
+      });
+    }
+
+    await adminAuth.setCustomUserClaims(uid, {
+      ...existingClaims,
+      role: "Member"
+    });
+
+    console.log(`Member role provisioned for ${uid}`);
+
+    return res.json({
+      success: true,
+      role: "Member"
+    });
+
+  } catch (error) {
+    console.error("Member provisioning failed:", error);
+
+    return res.status(500).json({
+      error: "Could not provision Member role."
+    });
+  }
 });
 
 // Secure role assignment.

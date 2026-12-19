@@ -60,13 +60,16 @@ async function publishMemberPresence(user) {
 
   try {
     await setDoc(doc(db, "memberDirectory", user.uid), {
-      uid: user.uid,
-      username: directoryProfile.username || "Member",
-      displayName: directoryProfile.displayName || user.displayName || "Securdian User",
-      photoURL: directoryProfile.photoURL || "",
-      role: directoryProfile.role || "Member",
-      lastSeenAt: serverTimestamp()
-    }, { merge: true });
+  uid: user.uid,
+  username: directoryProfile.username || "Member",
+  displayName: directoryProfile.displayName || user.displayName || "Securdian User",
+  photoURL: directoryProfile.photoURL || "",
+  bannerURL: directoryProfile.bannerURL || "",
+  bio: directoryProfile.bio || "",
+  profileAccent: directoryProfile.profileAccent || "#EF4444",
+  role: directoryProfile.role || "Member",
+  lastSeenAt: serverTimestamp()
+}, { merge: true });
   } catch (error) {
     console.error("Member presence update failed:", error);
   } finally {
@@ -422,6 +425,40 @@ function getFriendlyError(error) {
   return messages[code] || error.message || "Something went wrong.";
 }
 
+async function provisionMemberRole(user) {
+  if (!user) {
+    throw new Error("You must be signed in.");
+  }
+
+  const token = await user.getIdToken();
+
+  const response = await fetch(
+    "http://localhost:3001/api/provision-member",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      }
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(
+      result.error || "Member role provisioning failed."
+    );
+  }
+
+  // Refresh Firebase's token to receive the updated custom claim.
+  await user.getIdToken(true);
+
+  console.log("[Roles] Account role verified:", result.role);
+
+  return result.role;
+}
+
 function isValidUsername(username) {
   return /^[a-zA-Z0-9_]{3,20}$/.test(username);
 }
@@ -488,7 +525,9 @@ async function registerAccount() {
         role: "Member",
         createdAt: serverTimestamp()
       });
-    });
+        });
+
+    await provisionMemberRole(user);
 
     return user;
   } catch (error) {
@@ -548,7 +587,10 @@ async function saveGoogleProfile() {
     });
   });
 
-  await updateProfile(user, { displayName });
+    await updateProfile(user, { displayName });
+
+  await provisionMemberRole(user);
+
   return user;
 }
 
@@ -775,11 +817,20 @@ onAuthStateChanged(auth, async user => {
       auth.currentUser?.uid !== user.uid
     ) return;
 
-    const profile = snapshot.exists() ? snapshot.data() : null;
+        const profile = snapshot.exists() ? snapshot.data() : null;
     updateSidebar(user, profile);
 
     if (profile) {
       startMemberPresence(user);
+
+      try {
+        await provisionMemberRole(user);
+      } catch (error) {
+        console.error(
+          "[Roles] Automatic role provisioning failed:",
+          error
+        );
+      }
     }
   } catch (error) {
     if (
