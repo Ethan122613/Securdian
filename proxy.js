@@ -434,11 +434,18 @@ async function initializeProxy() {
 
     setStatus("Connecting to proxy transport...");
 
-    const scheme = location.protocol === "https:" ? "wss:" : "ws:";
+    const localWispUrl = (() => {
+  const scheme = location.protocol === "https:" ? "wss:" : "ws:";
+  return `${scheme}//${location.host}/wisp/`;
+})();
 
-    const transport = new LibcurlClient({
-      wisp: `${scheme}//${location.host}/wisp/`
-    });
+const wispUrl = (
+  import.meta.env.VITE_WISP_URL || localWispUrl
+).replace(/\/+$/, "") + "/";
+
+const transport = new LibcurlClient({
+  wisp: wispUrl
+});
 
     await transport.init();
 

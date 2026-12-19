@@ -432,8 +432,12 @@ async function provisionMemberRole(user) {
 
   const token = await user.getIdToken();
 
-  const response = await fetch(
-    "http://localhost:3001/api/provision-member",
+  const apiBaseUrl = (
+  import.meta.env.VITE_API_URL || "http://localhost:3001"
+).replace(/\/+$/, "");
+
+const response = await fetch(
+  `${apiBaseUrl}/api/provision-member`,
     {
       method: "POST",
       headers: {
