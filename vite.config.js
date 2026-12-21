@@ -91,6 +91,27 @@ function securdianProxy() {
           wisp.routeRequest(req, socket, head);
         }
       });
+    },
+
+    closeBundle() {
+      const outputDirectory = path.resolve("dist");
+
+      for (const [prefix, sourceDirectory] of assetDirectories) {
+        const folderName = prefix.replace(/^\/|\/$/g, "");
+        const destination = path.join(
+          outputDirectory,
+          folderName
+        );
+
+        fs.mkdirSync(destination, { recursive: true });
+
+        fs.cpSync(sourceDirectory, destination, {
+          recursive: true,
+          force: true
+        });
+
+        console.log(`Copied ${folderName} into dist.`);
+      }
     }
   };
 }
