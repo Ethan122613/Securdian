@@ -81,12 +81,6 @@ function securdianProxy() {
     configureServer(server) {
       serveAssets(server);
 
-      server.middlewares.use((req, res, next) => {
-         
-
-        next();
-      });
-
       server.httpServer?.on("upgrade", (req, socket, head) => {
         const pathname = new URL(
           req.url || "/",
@@ -108,5 +102,14 @@ export default defineConfig({
     host: "0.0.0.0",
     port: 5173,
     strictPort: true
+  },
+
+  build: {
+    rollupOptions: {
+      input: {
+        main: "index.html",
+        proxy: "proxy.html"
+      }
+    }
   }
 });
