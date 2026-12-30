@@ -1,6 +1,5 @@
 
 
-import { createHmac, timingSafeEqual } from "node:crypto";
 import express from "express";
 import { createServer } from "node:http";
 
@@ -30,12 +29,7 @@ wisp.options.stream_limit_total = 200;
 wisp.options.allow_private_ips = false;
 wisp.options.allow_loopback_ips = false;
 
-app.use(express.json({
-  limit: "20kb",
-  verify: (req, res, buffer) => {
-    req.rawBody = Buffer.from(buffer);
-  }
-}));
+app.use(express.json({ limit: "20kb" }));
 
 // Allowed frontend origins.
 const allowedOrigins = new Set([
@@ -103,181 +97,6 @@ app.get("/api/health", (req, res) => {
     status: "online",
     service: "Securdian Backend"
   });
-});
-// ======================================
-// GitHub Actions Discord Notifications
-// ======================================
-
-app.post("/api/github/webhook", async (req, res) => {
-  try {
-    const webhookSecret = process.env.GITHUB_WEBHOOK_SECRET;
-    const botToken = process.env.DISCORD_BOT_TOKEN;
-    const channelId = process.env.DISCORD_CHANNEL_ID;
-
-    if (!webhookSecret || !botToken || !channelId) {
-      return res.status(500).json({
-        error: "GitHub notification configuration is incomplete."
-      });
-    }
-
-    // Verify GitHub webhook signature.
-    const signature = req.headers["x-hub-signature-256"];
-
-    if (
-      typeof signature !== "string" ||
-      !/^sha256=[a-f0-9]{64}$/i.test(signature) ||
-      !req.rawBody
-    ) {
-      return res.status(401).json({
-        error: "Invalid webhook signature."
-      });
-    }
-
-    const expectedSignature = createHmac(
-      "sha256",
-      webhookSecret
-    )
-      .update(req.rawBody)
-      .digest();
-
-    const receivedSignature = Buffer.from(
-      signature.slice(7),
-      "hex"
-    );
-
-    if (
-      receivedSignature.length !== expectedSignature.length ||
-      !timingSafeEqual(receivedSignature, expectedSignature)
-    ) {
-      return res.status(401).json({
-        error: "Webhook signature verification failed."
-      });
-    }
-
-    // Only monitor the Securdian repository.
-    if (
-      req.headers["x-github-event"] !== "workflow_run" ||
-      req.body.repository?.full_name !== "Ethan122613/Securdian"
-    ) {
-      return res.sendStatus(204);
-    }
-
-    const action = req.body.action;
-    const workflow = req.body.workflow_run;
-
-    if (
-      !workflow ||
-      !["requested", "in_progress", "completed"].includes(action)
-    ) {
-      return res.sendStatus(204);
-    }
-
-    let status;
-    let color;
-
-    if (action === "requested") {
-      status = "QUEUED";
-      color = 0x3498DB;
-    } else if (action === "in_progress") {
-      status = "IN PROGRESS";
-      color = 0x3498DB;
-    } else if (workflow.conclusion === "success") {
-      status = "SUCCESS";
-      color = 0x2ECC71;
-    } else if (workflow.conclusion === "failure") {
-      status = "FAILED";
-      color = 0xE74C3C;
-    } else if (workflow.conclusion === "cancelled") {
-      status = "CANCELLED";
-      color = 0x95A5A6;
-    } else {
-      status = String(workflow.conclusion || "COMPLETED")
-        .toUpperCase();
-      color = 0xF39C12;
-    }
-
-    const embed = {
-      title: `GitHub Actions · ${status}`,
-      description: `**${workflow.name || "Workflow"}**`,
-      color,
-      fields: [
-        {
-          name: "Repository",
-          value: "Ethan122613/Securdian",
-          inline: true
-        },
-        {
-          name: "Branch",
-          value: workflow.head_branch || "Unknown",
-          inline: true
-        },
-        {
-          name: "Triggered by",
-          value: workflow.actor?.login || "Unknown",
-          inline: true
-        },
-        {
-          name: "Run",
-          value: `#${workflow.run_number || "Unknown"}`,
-          inline: true
-        },
-        {
-          name: "Event",
-          value: workflow.event || "Unknown",
-          inline: true
-        }
-      ],
-      url: workflow.html_url,
-      footer: {
-        text: "Securdian Actions Monitor"
-      },
-      timestamp: new Date().toISOString()
-    };
-
-    const discordResponse = await fetch(
-      `https://discord.com/api/v10/channels/${channelId}/messages`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bot ${botToken}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          embeds: [embed]
-        })
-      }
-    );
-
-    if (!discordResponse.ok) {
-      const errorText = await discordResponse.text();
-
-      console.error(
-        "[GitHub Notifications] Discord error:",
-        discordResponse.status,
-        errorText
-      );
-
-      return res.status(502).json({
-        error: "Discord message delivery failed."
-      });
-    }
-
-    console.log(
-      `[GitHub Notifications] ${workflow.name}: ${status}`
-    );
-
-    return res.json({
-      success: true,
-      status
-    });
-
-  } catch (error) {
-    console.error("[GitHub Notifications] Error:", error);
-
-    return res.status(500).json({
-      error: "Unable to process GitHub notification."
-    });
-  }
 });
 
 // Automatically provision Member role for new accounts.
