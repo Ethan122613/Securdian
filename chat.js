@@ -1,4 +1,4 @@
-let activeCleanup = null;
+﻿let activeCleanup = null;
 
 import { auth, db, rtdb, authPersistence } from "./firebase.js";
 import { onAuthStateChanged } from "firebase/auth";
@@ -1292,7 +1292,7 @@ async function startConversation(member) {
 
     const icon = document.createElement("div");
     icon.className = "chat-moderation-icon";
-    icon.textContent = isBan ? "⛔" : "⏳";
+    icon.textContent = isBan ? "â›”" : "â³";
 
     const title = document.createElement("h2");
     title.id = "chatModerationTitle";
@@ -1408,7 +1408,7 @@ async function startConversation(member) {
       try {
         const token = await currentUser.getIdToken();
         const apiBaseUrl = (
-          import.meta.env.VITE_API_URL || "http://localhost:3001"
+          globalThis.SECURDIAN_CONFIG?.API_URL || "http://localhost:3001"
         ).replace(/\/+$/, "");
 
         const response = await fetch(
@@ -1501,7 +1501,7 @@ async function startConversation(member) {
       const closeButton = document.createElement("button");
       closeButton.className = "chat-profile-close";
       closeButton.type = "button";
-      closeButton.textContent = "×";
+      closeButton.textContent = "Ã—";
       closeButton.setAttribute("aria-label", "Close profile");
       closeButton.addEventListener("click", closeProfileCard);
 
@@ -1653,7 +1653,7 @@ async function startConversation(member) {
             const token = await currentUser.getIdToken();
 
             const apiBaseUrl = (
-              import.meta.env.VITE_API_URL || "http://localhost:3001"
+              globalThis.SECURDIAN_CONFIG?.API_URL || "http://localhost:3001"
             ).replace(/\/+$/, "");
 
             const response = await fetch(
@@ -1765,7 +1765,7 @@ async function startConversation(member) {
               const token = await currentUser.getIdToken();
 
               const apiBaseUrl = (
-                import.meta.env.VITE_API_URL || "http://localhost:3001"
+                globalThis.SECURDIAN_CONFIG?.API_URL || "http://localhost:3001"
               ).replace(/\/+$/, "");
 
               const response = await fetch(
@@ -1856,7 +1856,7 @@ async function startConversation(member) {
                     const token = await currentUser.getIdToken();
 
                     const apiBaseUrl = (
-                      import.meta.env.VITE_API_URL || "http://localhost:3001"
+                      globalThis.SECURDIAN_CONFIG?.API_URL || "http://localhost:3001"
                     ).replace(/\/+$/, "");
 
                     const response = await fetch(
@@ -2485,7 +2485,7 @@ canModerate = STAFF_ROLES.includes(currentRole);
 
 // Check for active moderation restrictions.
 const apiBaseUrl = (
-  import.meta.env.VITE_API_URL || "http://localhost:3001"
+  globalThis.SECURDIAN_CONFIG?.API_URL || "http://localhost:3001"
 ).replace(/\/+$/, "");
 
 const moderationToken = await user.getIdToken();
@@ -2570,3 +2570,4 @@ export function cleanupChat() {
     activeCleanup = null;
   }
 }
+

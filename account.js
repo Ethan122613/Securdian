@@ -1,4 +1,4 @@
-import { auth, db, authPersistence } from "./firebase.js";
+﻿import { auth, db, authPersistence } from "./firebase.js";
 import { startPresence, stopPresence } from "./presence.js";
 import { openAccountPage } from "./account-page.js";
 
@@ -434,7 +434,7 @@ async function provisionMemberRole(user) {
   const token = await user.getIdToken();
 
   const apiBaseUrl = (
-  import.meta.env.VITE_API_URL || "http://localhost:3001"
+  globalThis.SECURDIAN_CONFIG?.API_URL || "http://localhost:3001"
 ).replace(/\/+$/, "");
 
 const response = await fetch(
@@ -475,11 +475,11 @@ async function registerAccount() {
   const password = $("#accountPassword").value;
 
   if (!displayName || displayName.length > 32) {
-    throw new Error("Display name must contain 1–32 characters.");
+    throw new Error("Display name must contain 1â€“32 characters.");
   }
 
   if (!isValidUsername(username)) {
-    throw new Error("Username must be 3–20 letters, numbers, or underscores.");
+    throw new Error("Username must be 3â€“20 letters, numbers, or underscores.");
   }
 
   if (password.length < 8) {
@@ -553,11 +553,11 @@ async function saveGoogleProfile() {
   const username = $("#accountUsername").value.trim();
 
   if (!displayName || displayName.length > 32) {
-    throw new Error("Display name must contain 1–32 characters.");
+    throw new Error("Display name must contain 1â€“32 characters.");
   }
 
   if (!isValidUsername(username)) {
-    throw new Error("Username must be 3–20 letters, numbers, or underscores.");
+    throw new Error("Username must be 3â€“20 letters, numbers, or underscores.");
   }
 
   const usernameLower = username.toLowerCase();
