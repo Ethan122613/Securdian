@@ -1,4 +1,5 @@
 
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -6,6 +7,25 @@ service cloud.firestore {
 
     function signedIn() {
       return request.auth != null;
+    }
+
+    // MODERATION ENFORCEMENT
+    function canChat() {
+      let statusPath =
+        /databases/$(database)/documents/moderationStatus/$(request.auth.uid);
+
+      return signedIn()
+        && (
+          !exists(statusPath)
+          || (
+            get(statusPath).data.get('banned', false) == false
+            && (
+              !('timeoutUntil' in get(statusPath).data)
+              || get(statusPath).data.timeoutUntil == null
+              || get(statusPath).data.timeoutUntil <= request.time
+            )
+          )
+        );
     }
 
     function isStaff() {
@@ -80,26 +100,72 @@ service cloud.firestore {
         && validMentions();
     }
 
+    // USERNAMES
+match /usernames/{usernameLower} {
+  allow read: if signedIn();
+
+  allow create: if signedIn()
+    && request.resource.data.uid == request.auth.uid
+    && request.resource.data.usernameLower == usernameLower
+    && request.resource.data.keys().hasOnly([
+      'uid',
+      'username',
+      'usernameLower',
+      'createdAt'
+    ])
+    && request.resource.data.createdAt == request.time;
+
+  allow update, delete: if false;
+}
+
     // USER ACCOUNTS
     match /users/{userId} {
-      allow read: if signedIn()
-        && request.auth.uid == userId;
+  allow read: if signedIn()
+    && request.auth.uid == userId;
 
-      allow update: if signedIn()
-        && request.auth.uid == userId
-        && request.resource.data.diff(resource.data)
-          .affectedKeys()
-          .hasOnly([
-            'displayName',
-            'bio',
-            'photoURL',
-            'bannerURL',
-            'profileAccent',
-            'updatedAt'
-          ]);
+  allow create: if signedIn()
+    && request.auth.uid == userId
+    && request.resource.data.keys().hasOnly([
+      'uid',
+      'username',
+      'usernameLower',
+      'displayName',
+      'email',
+      'role',
+      'createdAt'
+    ])
+    && request.resource.data.keys().hasAll([
+      'uid',
+      'username',
+      'usernameLower',
+      'displayName',
+      'email',
+      'role',
+      'createdAt'
+    ])
+    && request.resource.data.uid == userId
+    && request.resource.data.username is string
+    && request.resource.data.usernameLower is string
+    && request.resource.data.displayName is string
+    && request.resource.data.email is string
+    && request.resource.data.role == 'Member'
+    && request.resource.data.createdAt == request.time;
 
-      allow create, delete: if false;
-    }
+  allow update: if signedIn()
+    && request.auth.uid == userId
+    && request.resource.data.diff(resource.data)
+      .affectedKeys()
+      .hasOnly([
+        'displayName',
+        'bio',
+        'photoURL',
+        'bannerURL',
+        'profileAccent',
+        'updatedAt'
+      ]);
+
+  allow delete: if false;
+}
 
     // MEMBER DIRECTORY
     match /memberDirectory/{userId} {
@@ -175,7 +241,8 @@ service cloud.firestore {
 
       allow read: if canReadChannel();
 
-      allow create: if canPostChannel()
+      allow create: if canChat()
+        && canPostChannel()
         && validMessage();
 
       allow update: if false;
@@ -207,7 +274,7 @@ service cloud.firestore {
       allow list: if signedIn()
         && request.auth.uid in resource.data.participantUids;
 
-      allow create: if signedIn()
+      allow create: if canChat()
         && request.resource.data.keys().hasOnly([
           'participantUids',
           'createdAt',
@@ -227,7 +294,8 @@ service cloud.firestore {
         && request.resource.data.lastMessageAt == null
         && request.resource.data.lastSenderUid == '';
 
-      allow update: if isParticipant()
+      allow update: if canChat()
+        && isParticipant()
         && request.resource.data.participantUids
           == resource.data.participantUids
         && request.resource.data.diff(resource.data)
@@ -259,7 +327,8 @@ service cloud.firestore {
 
         allow read: if parentIsParticipant();
 
-        allow create: if parentIsParticipant()
+        allow create: if canChat()
+          && parentIsParticipant()
           && validMessage();
 
         allow update: if false;
@@ -270,3 +339,4 @@ service cloud.firestore {
     }
   }
 }
+

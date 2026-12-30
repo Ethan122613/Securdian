@@ -1,3 +1,4 @@
+let activeCleanup = null;
 
 import { auth, db, rtdb, authPersistence } from "./firebase.js";
 import { onAuthStateChanged } from "firebase/auth";
@@ -21,8 +22,6 @@ const CHANNELS = [
   { id: "support", description: "Get help from the community" },
   { id: "staff", description: "Private staff discussion", staffOnly: true }
 ];
-
-let activeCleanup = null;
 
 function addChatStyles() {
   if (document.getElementById("securdianChatStyles")) return;
@@ -500,6 +499,105 @@ function addChatStyles() {
 .chat-ping-toast[hidden] {
   display:none;
 }
+
+/* Moderation popup */
+.chat-moderation-overlay {
+  position:fixed;
+  inset:0;
+  z-index:20000;
+  display:grid;
+  place-items:center;
+  padding:20px;
+  background:rgba(0,0,0,.88);
+  backdrop-filter:blur(8px);
+}
+
+.chat-moderation-overlay[hidden] {
+  display:none;
+}
+
+.chat-moderation-card {
+  width:min(460px,100%);
+  max-height:90vh;
+  overflow-y:auto;
+  padding:28px;
+  border:1px solid #383838;
+  border-radius:16px;
+  color:#f5f5f5;
+  background:#191919;
+  box-shadow:0 20px 80px rgba(0,0,0,.65);
+}
+
+.chat-moderation-icon {
+  font-size:38px;
+  margin-bottom:14px;
+}
+
+.chat-moderation-title {
+  margin:0 0 10px;
+  font-size:23px;
+  font-weight:900;
+}
+
+.chat-moderation-reason {
+  margin:18px 0;
+  padding:14px;
+  border:1px solid #383838;
+  border-radius:10px;
+  background:#222;
+  font-size:13px;
+  line-height:1.6;
+  overflow-wrap:anywhere;
+}
+
+.chat-moderation-muted {
+  color:#aaa;
+  font-size:13px;
+  line-height:1.6;
+}
+
+.chat-moderation-countdown {
+  margin:15px 0;
+  color:#ff8585;
+  font-weight:800;
+}
+
+.chat-moderation-textarea {
+  width:100%;
+  min-height:120px;
+  margin-top:12px;
+  padding:12px;
+  resize:vertical;
+  border:1px solid #444;
+  border-radius:9px;
+  outline:none;
+  color:white;
+  background:#111;
+  font:inherit;
+  font-size:13px;
+}
+
+.chat-moderation-textarea:focus {
+  border-color:#EF4444;
+}
+
+.chat-moderation-button {
+  width:100%;
+  margin-top:14px;
+  padding:12px;
+  border:0;
+  border-radius:9px;
+  color:white;
+  background:#EF4444;
+  font-weight:800;
+  cursor:pointer;
+}
+
+.chat-moderation-button:disabled {
+  opacity:.5;
+  cursor:not-allowed;
+}
+
   `;
   document.head.appendChild(style);
 }
@@ -783,6 +881,13 @@ export function renderChat(container) {
         role="dialog" aria-modal="true" aria-label="Member profile"></div>
     </div>
     <div id="chatPingToast" class="chat-ping-toast" hidden></div>
+
+<div id="chatModerationOverlay" class="chat-moderation-overlay" hidden>
+  <div id="chatModerationCard" class="chat-moderation-card"
+    role="dialog" aria-modal="true" aria-labelledby="chatModerationTitle">
+  </div>
+</div>
+
   `;
 
   const $ = selector => container.querySelector(selector);
@@ -803,6 +908,10 @@ export function renderChat(container) {
   const channelList = $("#chatChannelList");
   const profileOverlay = $("#chatProfileOverlay");
   const profileCard = $("#chatProfileCard");
+  const moderationOverlay = $("#chatModerationOverlay");
+  const moderationCard = $("#chatModerationCard");
+
+  let moderationCountdownTimer = null;
 
   let currentUser = null;
   let currentProfile = null;
@@ -830,6 +939,9 @@ export function renderChat(container) {
   let authGeneration = 0;
   let profileRequestGeneration = 0;
   let lastProfileTrigger = null;
+
+  let activePresenceRef = null;
+  let presenceGeneration = 0;
 
   function showError(message) {
     errorElement.textContent = message || "";
@@ -885,14 +997,12 @@ export function renderChat(container) {
     }
   }
 
-  function stopPresenceListeners() {
+    function stopPresenceListeners() {
+    presenceGeneration++;
+
     if (unsubscribePresence) {
       unsubscribePresence();
       unsubscribePresence = null;
-    }
-    if (unsubscribeConnection) {
-      unsubscribeConnection();
-      unsubscribeConnection = null;
     }
   }
 
@@ -901,6 +1011,7 @@ export function renderChat(container) {
       unsubscribeDirectory();
       unsubscribeDirectory = null;
     }
+
     stopPresenceListeners();
     latestDirectorySnapshot = null;
     currentPresence = {};
@@ -1165,6 +1276,182 @@ async function startConversation(member) {
     );
   }
 
+
+  function showModerationPopup(punishment) {
+    if (!punishment || !moderationOverlay || !moderationCard) return;
+
+    if (moderationCountdownTimer) {
+      clearInterval(moderationCountdownTimer);
+      moderationCountdownTimer = null;
+    }
+
+    moderationCard.replaceChildren();
+    moderationOverlay.hidden = false;
+
+    const isBan = punishment.type === "ban";
+
+    const icon = document.createElement("div");
+    icon.className = "chat-moderation-icon";
+    icon.textContent = isBan ? "⛔" : "⏳";
+
+    const title = document.createElement("h2");
+    title.id = "chatModerationTitle";
+    title.className = "chat-moderation-title";
+    title.textContent = isBan ? "You are banned" : "You are timed out";
+
+    const description = document.createElement("p");
+    description.className = "chat-moderation-muted";
+    description.textContent = isBan
+      ? "You cannot access community chat while this ban is active. You may submit an appeal below."
+      : "Your chat timeout is active. You can dismiss this notice, but the timeout will remain in effect.";
+
+    const reason = document.createElement("div");
+    reason.className = "chat-moderation-reason";
+    reason.textContent = `Reason: ${punishment.reason || "No reason provided."}`;
+
+    moderationCard.append(icon, title, description, reason);
+
+    if (!isBan) {
+      const countdown = document.createElement("div");
+      countdown.className = "chat-moderation-countdown";
+      moderationCard.appendChild(countdown);
+
+      const updateCountdown = () => {
+        const remaining = new Date(punishment.timeoutUntil).getTime() - Date.now();
+
+        if (!Number.isFinite(remaining) || remaining <= 0) {
+          countdown.textContent = "Your timeout has expired. Refresh chat to update your access.";
+
+          if (moderationCountdownTimer) {
+            clearInterval(moderationCountdownTimer);
+            moderationCountdownTimer = null;
+          }
+          return;
+        }
+
+        const totalSeconds = Math.ceil(remaining / 1000);
+        const hours = Math.floor(totalSeconds / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+
+        countdown.textContent =
+          `Time remaining: ${hours}h ${minutes}m ${seconds}s`;
+      };
+
+      updateCountdown();
+      moderationCountdownTimer = setInterval(updateCountdown, 1000);
+
+      const dismissButton = document.createElement("button");
+      dismissButton.className = "chat-moderation-button";
+      dismissButton.textContent = "Dismiss notice";
+      dismissButton.addEventListener("click", () => {
+        if (moderationCountdownTimer) {
+          clearInterval(moderationCountdownTimer);
+          moderationCountdownTimer = null;
+        }
+        moderationOverlay.hidden = true;
+      });
+
+      moderationCard.appendChild(dismissButton);
+      return;
+    }
+
+    const appealHeading = document.createElement("h3");
+    appealHeading.textContent = "Submit an appeal";
+    appealHeading.style.marginTop = "22px";
+
+    const appealDescription = document.createElement("p");
+    appealDescription.className = "chat-moderation-muted";
+    appealDescription.textContent =
+      "Explain why you believe this ban should be reviewed. Appeals must be between 20 and 2,000 characters.";
+
+    const form = document.createElement("form");
+
+    const textarea = document.createElement("textarea");
+    textarea.className = "chat-moderation-textarea";
+    textarea.placeholder = "Write your appeal...";
+    textarea.minLength = 20;
+    textarea.maxLength = 2000;
+    textarea.required = true;
+
+    const submitButton = document.createElement("button");
+    submitButton.className = "chat-moderation-button";
+    submitButton.type = "submit";
+    submitButton.textContent = "Submit appeal";
+
+    const status = document.createElement("p");
+    status.className = "chat-moderation-muted";
+    status.setAttribute("aria-live", "polite");
+
+    form.append(textarea, submitButton);
+    moderationCard.append(
+      appealHeading,
+      appealDescription,
+      form,
+      status
+    );
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+
+      const message = textarea.value.trim();
+
+      if (message.length < 20 || message.length > 2000) {
+        status.textContent = "Your appeal must be between 20 and 2,000 characters.";
+        return;
+      }
+
+      submitButton.disabled = true;
+      textarea.disabled = true;
+      status.textContent = "Submitting your appeal...";
+
+      try {
+        const token = await currentUser.getIdToken();
+        const apiBaseUrl = (
+          import.meta.env.VITE_API_URL || "http://localhost:3001"
+        ).replace(/\/+$/, "");
+
+        const response = await fetch(
+          `${apiBaseUrl}/api/moderation/appeal`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({ message })
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            response.status === 409
+              ? "You already have a pending appeal."
+              : data.message || data.error || "Unable to submit your appeal."
+          );
+        }
+
+        form.remove();
+
+        const confirmation = document.createElement("p");
+        confirmation.className = "chat-moderation-reason";
+        confirmation.textContent =
+          "Your appeal has been submitted and is pending staff review. Your ban remains active while it is reviewed.";
+
+        status.textContent = "";
+        moderationCard.appendChild(confirmation);
+      } catch (error) {
+        console.error("Appeal submission failed:", error);
+        status.textContent = error.message || "Unable to submit your appeal.";
+        submitButton.disabled = false;
+        textarea.disabled = false;
+      }
+    });
+  }
+
+
   async function openProfileCard(member, trigger = null) {
     const uid = member?.uid;
     if (!uid) return;
@@ -1280,7 +1567,7 @@ async function startConversation(member) {
         });
       });
 
-      body.append(
+            body.append(
         avatar,
         name,
         usernameElement,
@@ -1289,6 +1576,393 @@ async function startConversation(member) {
         bio,
         messageButton
       );
+
+      // Staff moderation controls
+      if (canModerate && currentUser && uid !== currentUser.uid) {
+        const moderationPanel = document.createElement("div");
+        moderationPanel.style.marginTop = "20px";
+        moderationPanel.style.paddingTop = "16px";
+        moderationPanel.style.borderTop = "1px solid var(--border, #333)";
+
+        const moderationTitle = document.createElement("div");
+        moderationTitle.textContent = "Staff Moderation";
+        moderationTitle.style.fontWeight = "700";
+        moderationTitle.style.marginBottom = "10px";
+
+        const moderationStatus = document.createElement("div");
+        moderationStatus.style.fontSize = "13px";
+        moderationStatus.style.marginTop = "10px";
+        moderationStatus.style.color = "var(--muted, #999)";
+
+        const moderationActions = document.createElement("div");
+        moderationActions.style.display = "grid";
+        moderationActions.style.gridTemplateColumns = "1fr 1fr";
+        moderationActions.style.gap = "8px";
+
+        async function performModerationAction(action) {
+          let reason = prompt("Enter a reason for this action:");
+
+          if (reason === null) return;
+
+          reason = reason.trim();
+
+          if (!reason) {
+            alert("Please enter a reason.");
+            return;
+          }
+
+          const requestBody = {
+            targetUid: uid,
+            reason
+          };
+
+          if (action === "timeout") {
+            const durationInput = prompt(
+              "Timeout duration in minutes:",
+              "10"
+            );
+
+            if (durationInput === null) return;
+
+            const durationMinutes = Number(durationInput);
+
+            if (
+              !Number.isInteger(durationMinutes) ||
+              durationMinutes < 1
+            ) {
+              alert("Enter a valid duration of at least 1 minute.");
+              return;
+            }
+
+            requestBody.durationMinutes = durationMinutes;
+          }
+
+          if (
+            action === "ban" &&
+            !confirm(`Are you sure you want to ban ${displayName}?`)
+          ) {
+            return;
+          }
+
+          const buttons = moderationActions.querySelectorAll("button");
+          buttons.forEach(button => button.disabled = true);
+
+          moderationStatus.textContent = "Processing action...";
+
+          try {
+            const token = await currentUser.getIdToken();
+
+            const apiBaseUrl = (
+              import.meta.env.VITE_API_URL || "http://localhost:3001"
+            ).replace(/\/+$/, "");
+
+            const response = await fetch(
+              `${apiBaseUrl}/api/moderation/${action}`,
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify(requestBody)
+              }
+            );
+
+            const result = await response.json().catch(() => ({}));
+
+            if (!response.ok || result.success === false) {
+              throw new Error(
+                result.error || `Moderation action failed (${response.status}).`
+              );
+            }
+
+            moderationStatus.textContent =
+              `${action.charAt(0).toUpperCase() + action.slice(1)} completed successfully.`;
+
+          } catch (error) {
+            console.error("[Moderation] Action failed:", error);
+            moderationStatus.textContent =
+              error.message || "Moderation action failed.";
+          } finally {
+            buttons.forEach(button => button.disabled = false);
+          }
+        }
+
+        const moderationButtonLabels = [
+          ["warn", "Warn"],
+          ["timeout", "Timeout"],
+          ["untimeout", "Remove Timeout"],
+          ["ban", "Ban"],
+          ["unban", "Unban"]
+        ];
+
+        moderationButtonLabels.forEach(([action, label]) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = label;
+
+          button.style.padding = "10px";
+          button.style.border = "1px solid var(--border, #444)";
+          button.style.borderRadius = "8px";
+          button.style.background = "#252525";
+          button.style.color = "#fff";
+          button.style.cursor = "pointer";
+          button.style.fontWeight = "600";
+
+          if (action === "ban") {
+            button.style.background = "#991b1b";
+            button.style.borderColor = "#dc2626";
+          }
+
+          button.addEventListener("click", () => {
+            performModerationAction(action);
+          });
+
+          moderationActions.appendChild(button);
+        });
+
+
+        // Appeal review interface
+        const canReviewAppeals = [
+          "Owner",
+          "Co-Owner",
+          "Community Manager"
+        ].includes(currentRole);
+
+        if (canReviewAppeals) {
+          const appealSection = document.createElement("div");
+          appealSection.style.marginTop = "14px";
+
+          const appealButton = document.createElement("button");
+          appealButton.type = "button";
+          appealButton.textContent = "Appeal Reviews";
+          appealButton.style.width = "100%";
+          appealButton.style.padding = "11px";
+          appealButton.style.border = "1px solid #7f1d1d";
+          appealButton.style.borderRadius = "8px";
+          appealButton.style.background = "#451a1a";
+          appealButton.style.color = "#fff";
+          appealButton.style.fontWeight = "700";
+          appealButton.style.cursor = "pointer";
+
+          const appealList = document.createElement("div");
+          appealList.style.display = "none";
+          appealList.style.marginTop = "12px";
+          appealList.style.display = "none";
+
+          const appealStatus = document.createElement("div");
+          appealStatus.style.fontSize = "13px";
+          appealStatus.style.color = "var(--muted, #999)";
+          appealStatus.style.marginTop = "8px";
+
+          async function loadAppeals() {
+            appealButton.disabled = true;
+            appealStatus.textContent = "Loading appeals...";
+            appealList.replaceChildren();
+            appealList.style.display = "block";
+
+            try {
+              const token = await currentUser.getIdToken();
+
+              const apiBaseUrl = (
+                import.meta.env.VITE_API_URL || "http://localhost:3001"
+              ).replace(/\/+$/, "");
+
+              const response = await fetch(
+                `${apiBaseUrl}/api/moderation/appeals`,
+                {
+                  headers: {
+                    "Authorization": `Bearer ${token}`
+                  }
+                }
+              );
+
+              const result = await response.json().catch(() => ({}));
+
+              if (!response.ok || !result.success) {
+                throw new Error(
+                  result.error || "Could not load appeals."
+                );
+              }
+
+              appealStatus.textContent = "";
+
+              if (!result.appeals.length) {
+                appealStatus.textContent = "There are no pending appeals.";
+                return;
+              }
+
+              result.appeals.forEach(appeal => {
+                const card = document.createElement("div");
+                card.style.padding = "12px";
+                card.style.marginBottom = "10px";
+                card.style.border = "1px solid var(--border, #444)";
+                card.style.borderRadius = "8px";
+                card.style.background = "var(--surface, #202020)";
+
+                const member = document.createElement("div");
+                member.textContent = `Member UID: ${appeal.uid}`;
+                member.style.fontSize = "12px";
+                member.style.color = "var(--muted, #aaa)";
+                member.style.marginBottom = "8px";
+
+                const message = document.createElement("div");
+                message.textContent = appeal.message;
+                message.style.fontSize = "14px";
+                message.style.whiteSpace = "pre-wrap";
+                message.style.overflowWrap = "anywhere";
+                message.style.marginBottom = "10px";
+
+                const date = document.createElement("div");
+                date.textContent = appeal.createdAt
+                  ? `Submitted: ${new Date(appeal.createdAt).toLocaleString()}`
+                  : "Submission date unavailable";
+                date.style.fontSize = "11px";
+                date.style.color = "var(--muted, #999)";
+                date.style.marginBottom = "12px";
+
+                const decisionActions = document.createElement("div");
+                decisionActions.style.display = "grid";
+                decisionActions.style.gridTemplateColumns = "1fr 1fr";
+                decisionActions.style.gap = "8px";
+
+                async function reviewAppeal(decision) {
+                  const staffResponse = prompt(
+                    `Enter your response to this appeal (${decision}):`
+                  );
+
+                  if (staffResponse === null) return;
+
+                  if (
+                    !confirm(
+                      decision === "approved"
+                        ? "Approve this appeal and unban this member?"
+                        : "Reject this appeal and keep the ban active?"
+                    )
+                  ) {
+                    return;
+                  }
+
+                  const reviewButtons =
+                    decisionActions.querySelectorAll("button");
+
+                  reviewButtons.forEach(button => {
+                    button.disabled = true;
+                  });
+
+                  appealStatus.textContent = "Submitting review...";
+
+                  try {
+                    const token = await currentUser.getIdToken();
+
+                    const apiBaseUrl = (
+                      import.meta.env.VITE_API_URL || "http://localhost:3001"
+                    ).replace(/\/+$/, "");
+
+                    const response = await fetch(
+                      `${apiBaseUrl}/api/moderation/appeals/${encodeURIComponent(appeal.id)}/review`,
+                      {
+                        method: "POST",
+                        headers: {
+                          "Content-Type": "application/json",
+                          "Authorization": `Bearer ${token}`
+                        },
+                        body: JSON.stringify({
+                          decision,
+                          staffResponse: staffResponse.trim()
+                        })
+                      }
+                    );
+
+                    const result = await response.json().catch(() => ({}));
+
+                    if (!response.ok || !result.success) {
+                      throw new Error(
+                        result.error || "Could not submit appeal review."
+                      );
+                    }
+
+                    appealStatus.textContent = result.message;
+                    await loadAppeals();
+
+                  } catch (error) {
+                    console.error("[Appeals] Review failed:", error);
+                    appealStatus.textContent =
+                      error.message || "Appeal review failed.";
+
+                    reviewButtons.forEach(button => {
+                      button.disabled = false;
+                    });
+                  }
+                }
+
+                const approveButton = document.createElement("button");
+                approveButton.type = "button";
+                approveButton.textContent = "Approve";
+                approveButton.style.padding = "9px";
+                approveButton.style.border = "0";
+                approveButton.style.borderRadius = "7px";
+                approveButton.style.background = "#166534";
+                approveButton.style.color = "#fff";
+                approveButton.style.cursor = "pointer";
+
+                approveButton.addEventListener("click", () => {
+                  reviewAppeal("approved");
+                });
+
+                const rejectButton = document.createElement("button");
+                rejectButton.type = "button";
+                rejectButton.textContent = "Reject";
+                rejectButton.style.padding = "9px";
+                rejectButton.style.border = "0";
+                rejectButton.style.borderRadius = "7px";
+                rejectButton.style.background = "#991b1b";
+                rejectButton.style.color = "#fff";
+                rejectButton.style.cursor = "pointer";
+
+                rejectButton.addEventListener("click", () => {
+                  reviewAppeal("rejected");
+                });
+
+                decisionActions.append(approveButton, rejectButton);
+                card.append(member, message, date, decisionActions);
+                appealList.appendChild(card);
+              });
+
+            } catch (error) {
+              console.error("[Appeals] Loading failed:", error);
+              appealStatus.textContent =
+                error.message || "Could not load appeals.";
+            } finally {
+              appealButton.disabled = false;
+            }
+          }
+
+          appealButton.addEventListener("click", () => {
+            if (appealList.style.display === "none") {
+              loadAppeals();
+            } else {
+              appealList.style.display = "none";
+            }
+          });
+
+          appealSection.append(
+            appealButton,
+            appealList,
+            appealStatus
+          );
+
+          moderationPanel.appendChild(appealSection);
+        }
+
+        moderationPanel.append(
+          moderationTitle,
+          moderationActions,
+          moderationStatus
+        );
+
+        body.appendChild(moderationPanel);
+      }
 
       profileCard.replaceChildren(banner, closeButton, body);
       closeButton.focus();
@@ -1379,6 +2053,13 @@ async function startConversation(member) {
 
     onlineMembers.sort(sortMembers);
     offlineMembers.sort(sortMembers);
+    console.table(
+  onlineMembers.map(member => ({
+    username: member.username,
+    displayName: member.displayName,
+    uid: member.uid
+  }))
+);
 
     membersElement.replaceChildren();
 
@@ -1424,53 +2105,41 @@ async function startConversation(member) {
       snapshot => {
         if (!active) return;
         currentPresence = snapshot.val() || {};
+        const ownerUID = "V9bmVGQeyVbxbIE6FhmAqzSykRZ2";
+
+const ownerOnlineRecords = Object.entries(
+  currentPresence[ownerUID] || {}
+).filter(([, data]) => data?.state === "online");
+
+console.log(
+  "[OWNER REMAINING ONLINE]",
+  JSON.stringify(ownerOnlineRecords, null, 2)
+);
+const ownerConnections = Object.values(
+  currentPresence[ownerUID] || {}
+);
+
+console.log("[OWNER ONLINE COUNT]",
+  ownerConnections.filter(c => c?.state === "online").length
+);
+
+console.log("[OWNER OFFLINE COUNT]",
+  ownerConnections.filter(c => c?.state === "offline").length
+);
+        console.table(
+  Object.entries(currentPresence).flatMap(([uid, connections]) =>
+    Object.entries(connections || {}).map(([connectionId, data]) => ({
+      uid,
+      connectionId,
+      state: data?.state
+    }))
+  )
+);
         if (latestDirectorySnapshot) renderMemberDirectory(latestDirectorySnapshot);
       },
       error => {
         console.error("Realtime presence listener error:", error);
         showError("Unable to load live member presence.");
-      }
-    );
-  }
-
-  function startPresence(user) {
-    if (unsubscribeConnection) {
-      unsubscribeConnection();
-      unsubscribeConnection = null;
-    }
-
-    unsubscribeConnection = onValue(
-      ref(rtdb, ".info/connected"),
-      async snapshot => {
-        if (!active || snapshot.val() !== true) return;
-        if (!currentUser || currentUser.uid !== user.uid ||
-            auth.currentUser?.uid !== user.uid) return;
-
-        try {
-          const connectionId = push(ref(rtdb, `status/${user.uid}`)).key;
-          if (!connectionId) throw new Error("Could not create presence connection.");
-
-          const connectionRef = ref(rtdb, `status/${user.uid}/${connectionId}`);
-
-          await onDisconnect(connectionRef).set({
-            state: "offline",
-            last_changed: rtdbServerTimestamp()
-          });
-
-          if (!active || auth.currentUser?.uid !== user.uid) return;
-
-          await set(connectionRef, {
-            state: "online",
-            last_changed: rtdbServerTimestamp()
-          });
-        } catch (error) {
-          console.error("Could not update online presence:", error);
-          showError("Could not update your online status.");
-        }
-      },
-      error => {
-        console.error("Realtime Database connection error:", error);
-        showError("Could not connect to live presence.");
       }
     );
   }
@@ -1811,11 +2480,58 @@ messagesElement.innerHTML = '<div class="chat-notice">Loading messages...</div>'
       currentRole = ROLES.includes(token.claims.role)
         ? token.claims.role : "Member";
 
-      canModerate = STAFF_ROLES.includes(currentRole);
+      
+canModerate = STAFF_ROLES.includes(currentRole);
 
-      listenForMemberDirectory();
-      listenForConversations();
-      startPresence(user);
+// Check for active moderation restrictions.
+const apiBaseUrl = (
+  import.meta.env.VITE_API_URL || "http://localhost:3001"
+).replace(/\/+$/, "");
+
+const moderationToken = await user.getIdToken();
+
+const moderationResponse = await fetch(
+  `${apiBaseUrl}/api/moderation/status`,
+  {
+    headers: {
+      Authorization: `Bearer ${moderationToken}`
+    }
+  }
+);
+
+if (!moderationResponse.ok) {
+  throw new Error("Could not check moderation status.");
+}
+
+const moderationData = await moderationResponse.json();
+
+if (!active || generation !== authGeneration ||
+    auth.currentUser?.uid !== user.uid) return;
+
+
+if (moderationData.punishment) {
+  showModerationPopup(moderationData.punishment);
+
+  if (moderationData.punishment.type === "ban") {
+    input.disabled = true;
+    sendButton.disabled = true;
+    input.placeholder = "Chat unavailable while banned";
+
+    membersElement.textContent = "Chat access is unavailable.";
+    dmList.textContent = "Your chat access is currently restricted.";
+    messagesElement.textContent =
+      "Your ban is active. Submit an appeal using the popup.";
+
+    chatTitle.textContent = "Chat access restricted";
+    channelDescription.textContent = "An active ban prevents chat access.";
+
+    return;
+  }
+}
+
+listenForMemberDirectory();
+listenForConversations();
+
 
       renderChannelButtons();
       showDMHome();
@@ -1826,7 +2542,7 @@ messagesElement.innerHTML = '<div class="chat-notice">Loading messages...</div>'
     }
   });
 
-  activeCleanup = () => {
+    activeCleanup = () => {
     active = false;
     authGeneration++;
 

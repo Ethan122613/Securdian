@@ -8,7 +8,8 @@ const defaultSettings = {
   theme: "dark",
   accent: "#EF4444",
   spacing: "comfortable",
-  corners: "rounded"
+  corners: "rounded",
+  notifications: false
 };
 
 function loadSettings() {
@@ -320,6 +321,18 @@ function renderSettings() {
         </select>
       </div>
 
+            <div class="setting-row">
+        <div>
+          <strong>Browser Notifications</strong>
+          <p id="notificationDescription">
+            Receive notifications from Securdian in your browser.
+          </p>
+        </div>
+
+        <button class="setting-control" id="notificationSetting">
+          Enable
+        </button>
+      </div>
       <div class="setting-row">
         <div>
           <strong>Reset Appearance</strong>
@@ -364,6 +377,63 @@ function renderSettings() {
     });
   });
 
+    const notificationButton = document.getElementById("notificationSetting");
+  const notificationDescription = document.getElementById("notificationDescription");
+
+  function updateNotificationSetting() {
+    notificationButton.textContent = settings.notifications
+      ? "Disable"
+      : "Enable";
+
+    if (!("Notification" in window)) {
+      notificationButton.disabled = true;
+      notificationDescription.textContent =
+        "Your browser does not support notifications.";
+      return;
+    }
+
+    if (Notification.permission === "denied") {
+      notificationButton.disabled = true;
+      notificationDescription.textContent =
+        "Notifications are blocked by your browser. Change your browser's site permissions to enable them.";
+      return;
+    }
+
+    notificationButton.disabled = false;
+
+    notificationDescription.textContent = settings.notifications
+      ? "Browser notifications are enabled."
+      : "Browser notifications are disabled.";
+  }
+
+  updateNotificationSetting();
+
+  notificationButton.addEventListener("click", async () => {
+    if (settings.notifications) {
+      settings.notifications = false;
+      saveSettings();
+      updateNotificationSetting();
+      return;
+    }
+
+    if (!("Notification" in window)) {
+      return;
+    }
+
+    const permission = await Notification.requestPermission();
+
+    if (permission !== "granted") {
+      settings.notifications = false;
+      saveSettings();
+      updateNotificationSetting();
+      return;
+    }
+
+    settings.notifications = true;
+    saveSettings();
+    updateNotificationSetting();
+  });
+  
   document.getElementById("resetSettings")
     .addEventListener("click", () => {
       settings = { ...defaultSettings };

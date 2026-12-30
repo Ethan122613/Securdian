@@ -1,4 +1,5 @@
 import { auth, db, authPersistence } from "./firebase.js";
+import { startPresence, stopPresence } from "./presence.js";
 import { openAccountPage } from "./account-page.js";
 
 import {
@@ -427,8 +428,8 @@ function getFriendlyError(error) {
 
 async function provisionMemberRole(user) {
   if (!user) {
-    throw new Error("You must be signed in.");
-  }
+  throw new Error("You must be signed in.");
+}
 
   const token = await user.getIdToken();
 
@@ -764,8 +765,9 @@ function updateSidebar(user, profile = null) {
     action.textContent = "Signing out...";
 
     try {
-      await signOut(auth);
-      updateSidebar(null);
+  await stopPresence();
+await signOut(auth);
+  updateSidebar(null);
 
       if (signInButton) {
         signInButton.textContent = "Sign In";
@@ -801,13 +803,16 @@ onAuthStateChanged(auth, async user => {
   stopMemberPresence();
 
   if (!user) {
-    updateSidebar(null);
+  void stopPresence();
 
-    if (signInButton) {
-      signInButton.textContent = "Sign In";
-    }
-    return;
+  updateSidebar(null);
+
+  if (signInButton) {
+    signInButton.textContent = "Sign In";
   }
+
+  return;
+}
 
   if (signInButton) {
     signInButton.textContent = "Account";
@@ -824,8 +829,10 @@ onAuthStateChanged(auth, async user => {
         const profile = snapshot.exists() ? snapshot.data() : null;
     updateSidebar(user, profile);
 
-    if (profile) {
-      startMemberPresence(user);
+    startMemberPresence(user);
+startPresence(user);
+
+if (profile) {
 
       try {
         await provisionMemberRole(user);

@@ -15,7 +15,9 @@ export const ROLE_PERMISSIONS = {
     "manage_channels",
     "moderate_chat",
     "delete_messages",
-    "manage_bot"
+    "manage_bot",
+    "manage_bans",
+    "view_moderation_logs"
   ],
 
   "Co-Owner": [
@@ -24,7 +26,9 @@ export const ROLE_PERMISSIONS = {
     "manage_channels",
     "moderate_chat",
     "delete_messages",
-    "manage_bot"
+    "manage_bot",
+    "manage_bans",
+    "view_moderation_logs"
   ],
 
   "Community Manager": [
@@ -33,19 +37,23 @@ export const ROLE_PERMISSIONS = {
     "manage_channels",
     "moderate_chat",
     "delete_messages",
-    "manage_bot"
+    "manage_bot",
+    "manage_bans",
+    "view_moderation_logs"
   ],
 
   Admin: [
     "manage_members",
     "manage_channels",
     "moderate_chat",
-    "delete_messages"
+    "delete_messages",
+    "view_moderation_logs"
   ],
 
   Mod: [
     "moderate_chat",
-    "delete_messages"
+    "delete_messages",
+    "view_moderation_logs"
   ],
 
   Member: []
